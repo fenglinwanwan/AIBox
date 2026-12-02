@@ -1,0 +1,39 @@
+# 复制本文件为 .config 并填入真实值（.config 已被 .gitignore 忽略，不会提交）
+
+[gateway]
+base_url = https://llm-gateway.internal.example.com/v1/chat/completions
+api_key =
+model = deepseek-v4-pro
+
+[jira]
+base_url = https://jira.internal.example.com
+pat =
+verify_ssl = false
+timeout = 30
+
+[repo]
+path = /path/to/CarLauncher
+
+# 飞书可交互机器人（自建应用 + 事件订阅回调），feishu_bot.py 使用
+[feishu_bot]
+app_id =
+app_secret =
+verify_token =
+port = 8802
+
+# 同事改动 × 我的改动 撞车巡检
+[sync]
+me_alias =
+watch_branches = origin/main
+min_keyword_hits = 1
+chat_id =
+
+# Gerrit：同事改动撞车巡检的「远程评审」数据源
+# host 是站点根（不是 /a/GRI/... 仓库页）；password = Gerrit HTTP 密码 / access token
+[gerrit]
+host =
+project = app/CarLauncher
+username =
+password =
+verify_ssl = false
+branches = main, main_yt

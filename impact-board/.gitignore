@@ -1,0 +1,12 @@
+.config
+data/
+__pycache__/
+*.pyc
+reports/
+
+# 敏感：凭证备份、撞车台账、临时锁、历史备份
+.config.bak-*
+.sync-state.json
+.sync-state.dry.json
+.sync.lock
+*.bak-*

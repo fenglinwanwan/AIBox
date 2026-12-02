@@ -1,0 +1,11 @@
+# 敏感：本地凭证、状态、备份
+.config
+.config.bak-*
+.sync-state.json
+.sync-state.dry.json
+.sync.lock
+*.bak-*
+__pycache__/
+*.pyc
+data/
+reports/

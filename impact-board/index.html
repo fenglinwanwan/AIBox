@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>回归排查看板</title>
+<style>
+:root{
+  --bg:#f8f9fb; --surface:#ffffff; --surface-2:#eef1f6;
+  --fg:#1a1d26; --fg-2:#5b6270; --fg-3:#8b93a3;
+  --line:#e5e7eb;
+  --accent:#3f5ce0; --accent-ink:#ffffff;
+  --accent-soft:#eef1ff; --accent-dark:#3348b8;
+  --good:#047857; --warn:#b45309; --crit:#dc2626;
+  --good-ink:#065f46; --warn-ink:#92400e; --crit-ink:#b91c1c;
+  --chip:#e9edf6;
+  --r-sm:6px; --r-md:10px; --r-lg:14px; --r-full:999px;
+  --fs-xs:11px; --fs-sm:12px; --fs-md:13px; --fs-lg:15px; --fs-xl:22px;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
+  --shadow-md:0 4px 12px rgba(16,24,40,.08);
+  --shadow-lg:0 12px 40px rgba(16,24,40,.14);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1117; --surface:#1a1d27; --surface-2:#262b38;
+    --fg:#e6e8ee; --fg-2:#aab2c0; --fg-3:#7c8494;
+    --line:#2a2e3d;
+    --accent:#6b8aff; --accent-ink:#0c1220;
+    --accent-soft:#222940; --accent-dark:#8aa2ff;
+    --good:#34d399; --warn:#fbbf24; --crit:#f87171;
+    --good-ink:#6ee7b7; --warn-ink:#fcd34d; --crit-ink:#fca5a5;
+    --chip:#2b3342;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1117; --surface:#1a1d27; --surface-2:#262b38;
+  --fg:#e6e8ee; --fg-2:#aab2c0; --fg-3:#7c8494;
+  --line:#2a2e3d;
+  --accent:#6b8aff; --accent-ink:#0c1220;
+  --accent-soft:#222940; --accent-dark:#8aa2ff;
+  --good:#34d399; --warn:#fbbf24; --crit:#f87171;
+  --good-ink:#6ee7b7; --warn-ink:#fcd34d; --crit-ink:#fca5a5;
+  --chip:#2b3342;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg); color:var(--fg); font-size:var(--fs-md);
+  line-height:1.6; min-height:100vh;
+}
+.wrap{width:100%; padding:20px 24px 40px}
+h1{font-size:var(--fs-xl); font-weight:700; letter-spacing:-.3px}
+.sub{color:var(--fg-3); font-size:var(--fs-sm); margin-top:4px}
+
+/* 输入区 */
+.input-card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r-lg); box-shadow:var(--shadow); padding:16px; margin-top:16px}
+.input-card textarea{
+  width:100%; min-height:120px; resize:vertical;
+  background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-md);
+  color:var(--fg); font-size:var(--fs-md); line-height:1.6; padding:12px;
+  font-family:inherit;
+}
+.input-card textarea:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+.actions{display:flex; align-items:center; gap:12px; margin-top:14px}
+.btn{
+  background:var(--accent); color:var(--accent-ink); border:none; border-radius:var(--r-md);
+  padding:10px 22px; font-size:var(--fs-md); font-weight:600; cursor:pointer;
+  transition:opacity .15s,transform .05s;
+}
+.btn:hover{opacity:.92}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.5; cursor:not-allowed}
+.hint{color:var(--fg-3); font-size:var(--fs-sm)}
+
+/* 结果区 */
+#result{margin-top:20px; display:none}
+#result.show{display:block}
+/* 左右分栏：左栏（结论+回归清单）为主，右栏（分析+证据链）为辅 */
+.board-grid{display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:20px; align-items:start}
+.col-left,.col-right{display:flex; flex-direction:column; min-width:0}
+@media (max-width:900px){
+  .board-grid{grid-template-columns:1fr}
+}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r-lg); box-shadow:var(--shadow); padding:18px; margin-bottom:16px}
+.col-left .card:last-child,.col-right .card:last-child{margin-bottom:0}
+.card h2{font-size:var(--fs-lg); font-weight:700; margin-bottom:4px; display:flex; align-items:center; gap:8px}
+.card .sec-sub{color:var(--fg-3); font-size:var(--fs-sm); margin-bottom:14px}
+
+/* 模块标签 */
+.chips{display:flex; flex-wrap:wrap; gap:6px; margin:10px 0}
+.chip{background:var(--chip); color:var(--fg-2); border-radius:var(--r-full); padding:3px 12px; font-size:var(--fs-sm)}
+
+/* 回归场景清单 */
+.reg-item{display:flex; gap:12px; padding:12px 4px; border-bottom:1px solid var(--line); align-items:flex-start}
+.reg-item:last-child{border-bottom:none}
+.reg-item input[type=checkbox]{margin-top:4px; width:16px; height:16px; accent-color:var(--accent); cursor:pointer; flex-shrink:0}
+.reg-body{flex:1; min-width:0}
+.reg-scene{font-size:var(--fs-md); word-break:break-word}
+.reg-meta{font-size:var(--fs-sm); color:var(--fg-3); margin-top:3px}
+.badge{display:inline-block; border-radius:var(--r-sm); padding:1px 8px; font-size:var(--fs-xs); font-weight:600; margin-right:6px}
+.badge.ticket{background:var(--accent-soft); color:var(--accent-dark)}
+.badge.commit{background:#e8f7ee; color:var(--good-ink)}
+.badge.infer{background:#fff4e5; color:var(--warn-ink)}
+
+/* 问题分析 */
+.analysis-block{margin-top:14px}
+.analysis-block .label{font-weight:700; color:var(--fg-2); font-size:var(--fs-sm); margin-bottom:4px; text-transform:uppercase; letter-spacing:.5px}
+.analysis-block .content{background:var(--surface-2); border-radius:var(--r-md); padding:12px 14px; font-size:var(--fs-md)}
+.risk-tag{display:inline-block; background:var(--chip); color:var(--crit-ink); border-radius:var(--r-sm); padding:2px 10px; font-size:var(--fs-sm); margin:2px 4px 2px 0}
+
+/* 历史票 / commit 依据折叠 */
+details{margin:0 0 16px; border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface-2)}
+details summary{cursor:pointer; padding:10px 14px; font-size:var(--fs-sm); color:var(--fg-2); font-weight:600; user-select:none}
+details .inner{padding:10px 14px; border-top:1px solid var(--line)}
+.ev-item{padding:8px 0; border-bottom:1px solid var(--line); font-size:var(--fs-sm)}
+.ev-item:last-child{border-bottom:none}
+.ev-item .k{font-weight:700; color:var(--accent)}
+.ev-item .v{color:var(--fg-2); word-break:break-word}
+
+/* 加载态 */
+.spinner{display:inline-block; width:14px; height:14px; border:2px solid var(--accent-soft); border-top-color:var(--accent); border-radius:50%; animation:spin .7s linear infinite; vertical-align:-2px; margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading{color:var(--fg-2); font-size:var(--fs-md); padding:20px 0; text-align:center}
+.error{color:var(--crit-ink); background:#fef2f2; border:1px solid #fecaca; border-radius:var(--r-md); padding:12px 14px; margin-top:14px}
+
+@media (max-width:640px){
+  .wrap{padding:14px 12px 32px}
+  .input-card textarea{min-height:100px}
+}
+
+/* 一句话结论 */
+.conclusion-card{border-left:4px solid var(--accent)}
+.conclusion-text{font-size:var(--fs-lg); font-weight:600; line-height:1.5}
+
+/* 证据强度徽章 */
+.badge.strength-strong{background:#e8f7ee; color:var(--good-ink)}
+.badge.strength-mid{background:#fff4e5; color:var(--warn-ink)}
+.badge.strength-weak{background:#f3f4f6; color:var(--fg-3)}
+
+/* 回归场景 meta */
+.meta-label{font-weight:600; color:var(--fg-2); margin-left:8px}
+.meta-label:first-child{margin-left:0}
+
+/* 关联 bug / 修复提交 链接 */
+.reg-refs{margin-top:6px; display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center}
+.ref-group{display:inline-flex; align-items:center; gap:6px}
+.ref-label{font-size:var(--fs-xs); font-weight:600; color:var(--fg-2)}
+.ref-link{display:inline-flex; align-items:center; gap:4px; padding:2px 10px; border-radius:999px; font-size:var(--fs-xs); font-weight:600; text-decoration:none; border:1px solid var(--line); transition:filter .12s}
+.ref-link:hover{filter:brightness(1.12)}
+.ref-ticket{color:var(--accent); background:var(--surface-2)}
+.ref-ticket::before{content:'🎫'}
+.ref-commit{color:var(--good-ink); background:var(--surface-2)}
+.ref-commit::before{content:'⎇'; font-family:ui-monospace,Menlo,monospace}
+
+/* 本期待 vs 实际 */
+.expect-actual{font-weight:600; border-left:3px solid var(--warn); background:var(--surface-2)}
+
+/* 日志证据锚点 */
+.log-anchors{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.log-line{font-size:var(--fs-xs); color:var(--fg-2); padding:4px 0; border-bottom:1px dashed var(--line); word-break:break-all; white-space:pre-wrap}
+.log-line:last-child{border-bottom:none}
+
+/* 反证 / 假设 */
+.rebuttal-item{padding:6px 0; border-bottom:1px solid var(--line); font-size:var(--fs-md)}
+.rebuttal-item:last-child{border-bottom:none}
+.assumption-item{padding:6px 0; border-bottom:1px solid var(--line); font-size:var(--fs-md); color:var(--fg-2)}
+.assumption-item:last-child{border-bottom:none}
+
+/* ① 结论卡：责任方 + 故障链 */
+.owner-line{margin:8px 0 4px; font-size:14px}
+.chain-label{margin-top:12px; font-size:12px; font-weight:600; color:var(--fg-3); letter-spacing:.04em}
+ol.chain{margin:6px 0 0; padding-left:22px; line-height:1.9}
+ol.chain li{font-size:14px}
+.conf-why{margin-top:10px; font-size:12px; color:var(--fg-3)}
+/* ② 行动项 */
+.actions{display:flex; flex-direction:column; gap:8px; margin-top:4px}
+.action-item{display:flex; align-items:baseline; gap:8px; font-size:14px; line-height:1.6}
+.pri{flex:0 0 auto; font-weight:700; font-size:11px; padding:2px 6px; border-radius:4px; color:#fff}
+.pri-p0{background:#c0392b} .pri-p1{background:#d98121} .pri-p2{background:#7a8599}
+.action-item .who{flex:0 0 auto; font-size:12px; color:var(--fg-3); border:1px solid var(--line); border-radius:4px; padding:1px 5px}
+/* ③ 场景内联详情 */
+.reg-detail{margin-top:10px; padding:10px 12px; background:var(--surface-2); border-radius:var(--r-md); border:1px solid var(--line)}
+.dt-label{font-size:11px; font-weight:700; color:var(--fg-3); letter-spacing:.04em; margin:8px 0 4px}
+.dt-label:first-child{margin-top:0}
+ul.dt-list, ol.dt-list{margin:0; padding-left:20px; line-height:1.8; font-size:13px}
+.dt-pass{margin-top:8px; font-size:13px; color:#1f7a44}
+.dt-fail{margin-top:4px; font-size:13px; color:#b4382a}
+.dt-logs code{font-size:12px; background:var(--surface-1); padding:1px 5px; border-radius:3px; margin-right:4px}
+.dt-code{font-size:12.5px; line-height:1.7; color:var(--fg-2)}
+/* 日志锚点的解释 */
+.log-why{margin-top:3px; font-size:11.5px; color:var(--fg-3); font-family:inherit}
+/* ⑥ 名词解释 */
+.glossary .glos-item{padding:5px 0; font-size:13px; line-height:1.7; border-bottom:1px solid var(--line)}
+.glossary .glos-item:last-child{border-bottom:none}
+.glossary code{font-size:12.5px; background:var(--surface-2); padding:1px 5px; border-radius:3px; margin-right:6px}
+
+/* 深挖单条回归场景 */
+.btn-sm{padding:6px 16px; font-size:var(--fs-sm)}
+.deepdive-actions{margin-top:10px}
+.deepdive-result{margin-top:12px; padding:12px 14px; background:var(--surface-2); border-radius:var(--r-md); border:1px solid var(--line)}
+.dd-block{margin-bottom:12px}
+.dd-block:last-child{margin-bottom:0}
+.dd-label{font-weight:700; color:var(--accent); font-size:var(--fs-sm); margin-bottom:6px}
+.dd-list{margin:0; padding-left:20px}
+.dd-list li{margin-bottom:4px; font-size:var(--fs-md)}
+.dd-content{font-size:var(--fs-md); line-height:1.6}
+.dd-verdict{font-weight:600; color:var(--good-ink)}
+
+/* 改动文件列表 + diff */
+.file-list{margin-top:4px; padding-left:8px; border-left:2px solid var(--line)}
+.file-path{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:var(--fs-xs); color:var(--fg-2); padding:2px 0; word-break:break-all}
+.diff-details{margin-top:8px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface)}
+.diff-details summary{cursor:pointer; padding:6px 12px; font-size:var(--fs-xs); color:var(--accent); font-weight:600; user-select:none}
+.diff-view{margin:0; padding:10px 12px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:var(--fs-xs); line-height:1.5; overflow-x:auto; white-space:pre; background:var(--surface); border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>回归排查看板</h1>
+  <div class="sub">输入「问题描述 + 日志」，自动查 Jira 历史库 + git 提交库，给出回归场景与问题分析</div>
+
+  <div class="input-card">
+    <textarea id="input" placeholder="把问题描述和日志粘贴到这里…&#10;&#10;例如：&#10;点击主驾小卡时，副驾 AI 视窗内的 语音助手 形象会响应主驾的点击&#10;[相关 logcat / trace 日志]"></textarea>
+    <div class="actions">
+      <button class="btn" id="analyzeBtn" onclick="doAnalyze()">分析</button>
+      <span class="hint">会调用内部 LLM 网关 + 查 Jira / git，可能需要十几秒</span>
+    </div>
+    <div id="err" class="error" style="display:none"></div>
+  </div>
+
+  <div id="result">
+    <!-- 动态填充 -->
+  </div>
+</div>
+
+<script>
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function doAnalyze(){
+  const text = document.getElementById('input').value.trim();
+  if(!text){ showErr('请输入问题描述和日志'); return; }
+  currentText = text;  // 存起来，供勾选后深挖回传
+  hideErr();
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>分析中…';
+  const result = document.getElementById('result');
+  result.classList.add('show');
+  result.innerHTML = '<div class="loading"><span class="spinner"></span>正在提取关键信息、查询 Jira 历史库与 git 提交库…</div>';
+
+  try{
+    const r = await fetch('/api/analyze', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({text})
+    });
+    const data = await r.json();
+    if(data.error){ showErr(data.error); result.innerHTML=''; }
+    else render(data);
+  }catch(e){
+    showErr('请求失败：' + e.message);
+    result.innerHTML='';
+  }finally{
+    btn.disabled = false;
+    btn.textContent = '分析';
+  }
+}
+
+function showErr(msg){
+  const el = document.getElementById('err');
+  el.textContent = msg; el.style.display = 'block';
+}
+function hideErr(){
+  document.getElementById('err').style.display = 'none';
+}
+
+function badge(source){
+  const map = {
+    '历史票': '<span class="badge ticket">历史票</span>',
+    'commit': '<span class="badge commit">commit</span>',
+    '推断': '<span class="badge infer">推断</span>',
+  };
+  return map[source] || '<span class="badge infer">' + esc(source) + '</span>';
+}
+
+function strengthBadge(s){
+  const map = {
+    '强': '<span class="badge strength-strong">证据强</span>',
+    '中': '<span class="badge strength-mid">证据中</span>',
+    '弱': '<span class="badge strength-weak">证据弱</span>',
+  };
+  return map[s] || '<span class="badge strength-weak">证据弱</span>';
+}
+
+// 把回归场景的「关联票号 + 修复提交」渲染成可点击链接
+function renderRefs(refs){
+  if(!refs) return '';
+  const parts = [];
+  const tickets = refs.tickets || [];
+  const commits = refs.commits || [];
+  if(tickets.length){
+    parts.push('<span class="ref-group"><span class="ref-label">关联bug</span>' +
+      tickets.map(t=>`<a class="ref-link ref-ticket" href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.key)}</a>`).join('') +
+      '</span>');
+  }
+  if(commits.length){
+    parts.push('<span class="ref-group"><span class="ref-label">修复提交</span>' +
+      commits.map(c=>`<a class="ref-link ref-commit" href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.sha)}</a>`).join('') +
+      '</span>');
+  }
+  return parts.join(' ');
+}
+
+let currentText = '';           // 当前分析输入的原文
+let regressionsData = [];       // 当前分析出的回归场景（供深挖定位场景文本）
+let commitsData = [];           // 当前分析出的 commit（含 diff，供深挖引用真实代码）
+
+// 勾选/取消勾选时：勾上则显示「深挖」按钮，取消则收起
+function toggleDeepdive(i, checkbox){
+  const box = document.getElementById('deepdive' + i);
+  if(!box) return;
+  if(checkbox.checked){
+    const scene = regressionsData[i] ? regressionsData[i].scene : '';
+    box.innerHTML = `<div class="deepdive-actions">
+      <button class="btn btn-sm" onclick="doDeepdive(${i})">🔍 深挖这条</button>
+    </div>`;
+  }else{
+    box.innerHTML = '';
+  }
+}
+
+async function doDeepdive(i){
+  const scene = regressionsData[i] ? regressionsData[i].scene : '';
+  if(!scene) return;
+  const box = document.getElementById('deepdive' + i);
+  box.innerHTML = '<div class="loading"><span class="spinner"></span>深挖中…</div>';
+  try{
+    const r = await fetch('/api/deepdive', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({scene, original_text: currentText, commits: commitsData})
+    });
+    const data = await r.json();
+    if(data.error){ box.innerHTML = `<div class="error">${esc(data.error)}</div>`; }
+    else renderDeepdive(box, data);
+  }catch(e){
+    box.innerHTML = `<div class="error">深挖失败：${esc(e.message)}</div>`;
+  }
+}
+
+function renderDeepdive(box, d){
+  let html = '<div class="deepdive-result">';
+  if(d.repro && d.repro.length){
+    html += `<div class="dd-block"><div class="dd-label">复现步骤</div><ol class="dd-list">${d.repro.map(s=>'<li>'+esc(s)+'</li>').join('')}</ol></div>`;
+  }
+  if(d.log_keywords && d.log_keywords.length){
+    html += `<div class="dd-block"><div class="dd-label">看哪些日志</div><div class="chips">${d.log_keywords.map(k=>'<span class="chip">'+esc(k)+'</span>').join('')}</div></div>`;
+  }
+  if(d.code){
+    html += `<div class="dd-block"><div class="dd-label">查哪段代码</div><div class="dd-content">${esc(d.code)}</div></div>`;
+  }
+  if(d.expect_actual){
+    html += `<div class="dd-block"><div class="dd-label">预期 vs 异常</div><div class="dd-content">${esc(d.expect_actual)}</div></div>`;
+  }
+  if(d.verdict){
+    html += `<div class="dd-block"><div class="dd-label">判定标准</div><div class="dd-content dd-verdict">${esc(d.verdict)}</div></div>`;
+  }
+  html += '</div>';
+  box.innerHTML = html;
+}
+
+// 自动深挖出的详细步骤（前置/步骤/PASS-FAIL/日志/代码），直接内联展示
+function renderDetail(d){
+  if(!d) return '';
+  let h = '<div class="reg-detail">';
+  if(d.precondition && d.precondition.length){
+    h += '<div class="dt-label">前置条件</div><ul class="dt-list">' +
+         d.precondition.map(x=>`<li>${esc(x)}</li>`).join('') + '</ul>';
+  }
+  if(d.repro && d.repro.length){
+    h += '<div class="dt-label">复现步骤</div><ol class="dt-list">' +
+         d.repro.map(x=>`<li>${esc(x)}</li>`).join('') + '</ol>';
+  }
+  if(d.pass_cond) h += `<div class="dt-pass">✅ PASS：${esc(d.pass_cond)}</div>`;
+  if(d.fail_cond) h += `<div class="dt-fail">❌ FAIL：${esc(d.fail_cond)}</div>`;
+  if(d.log_keywords && d.log_keywords.length){
+    h += '<div class="dt-label">看哪些日志</div><div class="dt-logs">' +
+         d.log_keywords.map(x=>`<code>${esc(x)}</code>`).join(' ') + '</div>';
+  }
+  if(d.code) h += `<div class="dt-label">查哪段代码</div><div class="dt-code">${esc(d.code)}</div>`;
+  h += '</div>';
+  return h;
+}
+
+function render(data){
+  const r = document.getElementById('result');
+  const mods = (data.modules || []);
+  const regs = data.regressions || [];
+  regressionsData = regs;   // 存起来，供勾选深挖定位场景文本
+  commitsData = data.commits || [];   // 存 commit（含 diff），供深挖引用真实代码
+  const an = data.analysis || {};
+  const issues = data.issues || [];
+  const commits = data.commits || [];
+  const anchors = data.log_anchors || [];
+
+  let html = '';
+  let leftHtml = '';    // 左栏：回归场景清单（含命中模块）
+  let rightHtml = '';   // 右栏：问题分析（含反证/假设）+ 日志锚点 + 证据链
+
+  // ① 结论（责任方 + 故障链 + 置信度），跨两栏，30 秒读完
+  // 故障链按 → 拆成编号步骤，比一整段话好读得多
+  const ownerMod = an.owner_module || '';
+  const ownerCls = (an.owner_cls && an.owner_cls !== '待确认') ? an.owner_cls : '';
+  const chain = an.chain || (an.conclusion || '').split('】').pop().trim();
+  const confTxt = an.confidence || '';
+  const confLv = confTxt.startsWith('高') ? '高' : (confTxt.startsWith('中') ? '中' : (confTxt.startsWith('低') ? '低' : ''));
+  const confIcon = {'高':'🟢','中':'🟡','低':'⚪'}[confLv] || '';
+  if(ownerMod || chain){
+    let c = '<div class="card conclusion-card"><h2>① 结论';
+    if(confLv) c += ` <span class="badge">${confIcon} 置信度${esc(confLv)}</span>`;
+    c += '</h2>';
+    if(ownerMod || ownerCls){
+      c += `<div class="owner-line"><span class="meta-label">责任方</span> ${esc(ownerMod)}`;
+      if(ownerCls) c += ` → <code>${esc(ownerCls)}</code>`;
+      c += '</div>';
+    }
+    if(chain){
+      const steps = chain.split('→').map(x=>x.trim()).filter(Boolean);
+      c += '<div class="chain-label">怎么坏的</div><ol class="chain">';
+      c += steps.map(x=>`<li>${esc(x)}</li>`).join('');
+      c += '</ol>';
+    }
+    if(confTxt) c += `<div class="conf-why">依据：${esc(confTxt)}</div>`;
+    c += '</div>';
+    html += c;
+  }
+
+  // ② 下一步做什么（行动项，按 P0/P1/P2），紧跟结论——读者第二眼就知道该干啥
+  const actions = an.actions || [];
+  if(actions.length){
+    let a2 = '<div class="card"><h2>② 下一步做什么</h2><div class="actions">';
+    a2 += actions.map(a=>{
+      const pri = esc(a.priority || '');
+      const who = esc(a.who || '待确认');
+      const cls = pri === 'P0' ? 'pri-p0' : (pri === 'P1' ? 'pri-p1' : 'pri-p2');
+      return `<div class="action-item"><span class="pri ${cls}">${pri}</span><span class="who">${who}</span><span class="what">${esc(a.what || '')}</span></div>`;
+    }).join('');
+    a2 += '</div></div>';
+    html += a2;
+  }
+
+  // ② 回归场景清单（左栏主体，命中模块作为 chips 内嵌在标题下）
+  leftHtml += `<div class="card"><h2>回归场景清单</h2><div class="sec-sub">共 ${regs.length} 条，勾选后可深挖该场景的详细排查步骤</div>`;
+  if(mods.length){
+    leftHtml += `<div class="chips">${mods.map(m=>'<span class="chip">'+esc(m)+'</span>').join('')}</div>`;
+  }
+  if(regs.length){
+    leftHtml += regs.map((it,i)=>{
+      const meta = [];
+      if(it.trigger) meta.push(`<span class="meta-label">触发点</span> ${esc(it.trigger)}`);
+      if(it.owner) meta.push(`<span class="meta-label">责任方</span> ${esc(it.owner)}`);
+      const why = it.why ? `<span style="color:var(--fg-3)"> — ${esc(it.why)}</span>` : '';
+      const refs = renderRefs(it.refs);
+      return `<div class="reg-item" id="reg-row${i}">
+        <input type="checkbox" id="reg${i}" onchange="toggleDeepdive(${i}, this)">
+        <div class="reg-body">
+          <div class="reg-scene">${esc(it.scene)}</div>
+          <div class="reg-meta">${strengthBadge(it.strength)}${badge(it.source)}${meta.join(' ')}${why}${refs ? '<div class="reg-refs">'+refs+'</div>' : ''}</div>
+          ${renderDetail(it.detail)}
+          <div id="deepdive${i}"></div>
+        </div>
+      </div>`;
+    }).join('');
+  }else{
+    leftHtml += '<div class="loading">未生成回归场景，可能是查询无结果或 LLM 分析失败</div>';
+  }
+  leftHtml += '</div>';
+
+  // ④ 风险与待确认（右栏）。注意不再渲染 expect_actual / advice：
+  //    它们和「结论」「下一步」重复，改版前同一句话在报告里出现三遍。
+  const risksArr = an.risks || [];
+  const excluded = an.excluded || an.rebuttal || [];
+  const todoArr = an.todo || an.assumptions || [];
+  if(risksArr.length || excluded.length || todoArr.length){
+    rightHtml += `<div class="card"><h2>④ 风险与待确认</h2>`;
+    if(risksArr.length){
+      rightHtml += `<div class="analysis-block"><div class="label">连带隐患</div><div class="content">`;
+      rightHtml += risksArr.map(x=>`<div class="rebuttal-item">${esc(x)}</div>`).join('');
+      rightHtml += '</div></div>';
+    }
+    if(excluded.length){
+      rightHtml += `<div class="analysis-block"><div class="label">🚫 已排除</div><div class="content">`;
+      rightHtml += excluded.map(x=>`<div class="rebuttal-item">${esc(x)}</div>`).join('');
+      rightHtml += '</div></div>';
+    }
+    if(todoArr.length){
+      rightHtml += `<div class="analysis-block"><div class="label">❓ 待确认</div><div class="content">`;
+      rightHtml += todoArr.map(x=>`<div class="assumption-item">${esc(x)}</div>`).join('');
+      rightHtml += '</div></div>';
+    }
+    rightHtml += '</div>';
+  }
+
+  // ④ 日志证据锚点（右栏，可回溯的原始日志行）
+  if(anchors.length){
+    rightHtml += `<details open><summary>🔍 日志证据锚点（${anchors.length}）</summary><div class="inner log-anchors">`;
+    rightHtml += anchors.map(a=>{
+      const line = (a && typeof a === 'object') ? (a.line || '') : a;
+      const why  = (a && typeof a === 'object') ? (a.why || '') : '';
+      return `<div class="log-line">${esc(line)}${why ? '<div class="log-why">↳ '+esc(why)+'</div>' : ''}</div>`;
+    }).join('');
+    rightHtml += '</div></details>';
+  }
+
+  // 证据链：优先只列「被本报告引用到的」票（cited），避免把检索到的无关票全列出来
+  const cited = data.cited || {};
+  const citedIssues = cited.issues || [];
+  const citedCommits = cited.commits || [];
+  if(citedIssues.length){
+    const tag = cited.fallback ? '（结论未直接点名，列相关性最高的）' : '';
+    rightHtml += `<details open><summary>📎 本报告引用的历史票（${citedIssues.length}）${tag}</summary><div class="inner">`;
+    rightHtml += citedIssues.map(it=>{
+      let seg = `<div class="ev-item"><span class="k">${esc(it.key)}</span> ${esc(it.summary)}`;
+      if(it.verify_note) seg += `<div class="v">验证说明：${esc(it.verify_note)}</div>`;
+      seg += '</div>';
+      return seg;
+    }).join('');
+    rightHtml += '</div></details>';
+  }
+  if(citedCommits.length){
+    rightHtml += `<details open><summary>📎 本报告引用的提交（${citedCommits.length}）</summary><div class="inner">`;
+    rightHtml += citedCommits.map(c=>{
+      let seg = `<div class="ev-item"><span class="k">${esc(c.short)}</span> ${esc(c.subject)}`;
+      if(c.root_cause) seg += `<div class="v">根因：${esc(c.root_cause)}</div>`;
+      if(c.test_suggest) seg += `<div class="v">测试建议：${esc(c.test_suggest)}</div>`;
+      seg += '</div>';
+      return seg;
+    }).join('');
+    rightHtml += '</div></details>';
+  }
+
+  // 全量检索结果（默认折叠，查证用）
+  if(issues.length){
+    rightHtml += `<details><summary>📚 全部检索到的历史票（${issues.length}，含相关性较低的）</summary><div class="inner">`;
+    rightHtml += issues.map(it=>{
+      let seg = `<div class="ev-item"><span class="k">${esc(it.key)}</span> ${esc(it.summary)}`;
+      if(it.module) seg += ` <span class="chip" style="margin-left:4px">${esc(it.module)}</span>`;
+      if(it.impact) seg += `<div class="v">变更影响：${esc(it.impact)}</div>`;
+      if(it.verify_note) seg += `<div class="v">验证说明：${esc(it.verify_note)}</div>`;
+      if(it.description) seg += `<div class="v">${esc(it.description.slice(0,120))}</div>`;
+      seg += '</div>';
+      return seg;
+    }).join('');
+    rightHtml += '</div></details>';
+  }
+
+  // 证据链：commit（右栏）
+  if(commits.length){
+    rightHtml += `<details><summary>📚 全部检索到的提交（${commits.length}）</summary><div class="inner">`;
+    rightHtml += commits.map(c=>{
+      let seg = `<div class="ev-item"><span class="k">${esc(c.short)}</span> ${esc(c.subject)}`;
+      if(c.root_cause) seg += `<div class="v">根因：${esc(c.root_cause)}</div>`;
+      if(c.solution) seg += `<div class="v">方案：${esc(c.solution)}</div>`;
+      if(c.test_suggest) seg += `<div class="v">测试建议：${esc(c.test_suggest)}</div>`;
+      // 改动文件列表
+      if(c.files && c.files.length){
+        seg += `<div class="v"><span style="font-weight:600">改动文件（${c.files.length}）：</span></div>`;
+        seg += `<div class="file-list">${c.files.map(f=>`<div class="file-path">${esc(f)}</div>`).join('')}</div>`;
+      }
+      // 关键 diff
+      if(c.diff){
+        seg += `<details class="diff-details"><summary>查看关键 diff</summary><pre class="diff-view">${esc(c.diff)}</pre></details>`;
+      }
+      seg += '</div>';
+      return seg;
+    }).join('');
+    rightHtml += '</div></details>';
+  }
+
+  // ⑥ 名词解释（右栏最后，只解释本报告出现过的术语）
+  const glos = an.glossary || [];
+  if(glos.length){
+    rightHtml += `<details open><summary>⑥ 名词解释（${glos.length}）</summary><div class="inner glossary">`;
+    rightHtml += glos.map(g=>`<div class="glos-item"><code>${esc(g.term)}</code> ${esc(g.desc)}</div>`).join('');
+    rightHtml += '</div></details>';
+  }
+
+  // 组装：结论置顶跨栏，下面是左右两栏
+  html += `<div class="board-grid"><div class="col-left">${leftHtml}</div><div class="col-right">${rightHtml}</div></div>`;
+
+  r.innerHTML = html;
+}
+</script>
+</body>
+</html>
