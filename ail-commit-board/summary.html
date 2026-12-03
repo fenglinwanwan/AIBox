@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>周期总结</title>
+<style>
+:root{
+  --bg:#f8f9fb; --surface:#ffffff; --surface-2:#eef1f6;
+  --fg:#1a1d26; --fg-2:#5b6270; --fg-3:#8b93a3;
+  --line:#e5e7eb;
+  --accent:#3f5ce0; --accent-ink:#ffffff;
+  --accent-soft:#eef1ff; --accent-dark:#3348b8;
+  --good:#047857; --warn:#b45309; --crit:#dc2626;
+  --good-ink:#065f46; --warn-ink:#92400e; --crit-ink:#b91c1c;
+  --chip:#e9edf6;
+  --r-sm:6px; --r-md:10px; --r-lg:14px; --r-full:999px;
+  --fs-xs:11px; --fs-sm:12px; --fs-md:13px; --fs-lg:15px; --fs-xl:22px;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
+  --shadow-md:0 4px 12px rgba(16,24,40,.08);
+  --shadow-lg:0 12px 40px rgba(16,24,40,.14);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1117; --surface:#1a1d27; --surface-2:#262b38;
+    --fg:#e6e8ee; --fg-2:#aab2c0; --fg-3:#7c8494;
+    --line:#2a2e3d;
+    --accent:#6b8aff; --accent-ink:#0c1220;
+    --accent-soft:#222940; --accent-dark:#8aa2ff;
+    --good:#34d399; --warn:#fbbf24; --crit:#f87171;
+    --good-ink:#6ee7b7; --warn-ink:#fcd34d; --crit-ink:#fca5a5;
+    --chip:#2b3342;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.35);
+    --shadow-md:0 4px 12px rgba(0,0,0,.4);
+    --shadow-lg:0 12px 40px rgba(0,0,0,.55);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1117; --surface:#1a1d27; --surface-2:#262b38;
+  --fg:#e6e8ee; --fg-2:#aab2c0; --fg-3:#7c8494;
+  --line:#2a2e3d;
+  --accent:#6b8aff; --accent-ink:#0c1220;
+  --accent-soft:#222940; --accent-dark:#8aa2ff;
+  --good:#34d399; --warn:#fbbf24; --crit:#f87171;
+  --good-ink:#6ee7b7; --warn-ink:#fcd34d; --crit-ink:#fca5a5;
+  --chip:#2b3342;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.35);
+  --shadow-md:0 4px 12px rgba(0,0,0,.4);
+  --shadow-lg:0 12px 40px rgba(0,0,0,.55);
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:15px; line-height:1.55;
+}
+.sidebar{
+  position:fixed; left:0; top:0; bottom:0; width:220px; z-index:50;
+  background:var(--surface); border-right:1px solid var(--line);
+  display:flex; flex-direction:column; padding:20px 12px;
+}
+.sidebar .logo{display:flex; align-items:center; gap:10px; padding:0 8px 18px; border-bottom:1px solid var(--line); margin-bottom:12px}
+.sidebar .logo-icon{width:32px; height:32px; border-radius:var(--r-md); background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:800; flex-shrink:0}
+.sidebar .logo-title{font-weight:700; font-size:15px; white-space:nowrap; overflow:hidden}
+.sidebar .nav-group-title{font-size:var(--fs-xs); font-weight:600; color:var(--fg-3); text-transform:uppercase; letter-spacing:.5px; padding:14px 10px 6px}
+.sidebar .nav-item{display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:var(--r-md); cursor:pointer; color:var(--fg-2); font-size:14px; text-decoration:none; border-left:3px solid transparent; transition:background .15s,color .15s,border-color .15s}
+.sidebar .nav-item:hover{background:var(--surface-2); color:var(--fg)}
+.sidebar .nav-item.active{background:var(--accent-soft); color:var(--accent); border-left-color:var(--accent); font-weight:600}
+.sidebar .nav-icon{width:20px; text-align:center; font-size:16px; flex-shrink:0}
+.sidebar .nav-label{flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.sidebar .nav-badge{font-size:var(--fs-xs); font-weight:700; color:var(--accent); background:var(--accent-soft); border-radius:var(--r-full); padding:1px 7px; flex-shrink:0}
+/* 折叠：点 toggle 收成窄条只留图标 */
+.sidebar-toggle{position:absolute; right:-11px; top:26px; width:22px; height:22px; border-radius:50%; background:var(--surface); border:1px solid var(--line); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:var(--fs-xs); color:var(--fg-3); z-index:51; transition:color .15s,border-color .15s,transform .3s}
+.sidebar-toggle:hover{border-color:var(--accent); color:var(--accent)}
+.sidebar.collapsed .sidebar-toggle{transform:rotate(180deg)}
+.sidebar.collapsed{width:60px}
+.sidebar.collapsed .logo{padding:0 6px 14px}
+.sidebar.collapsed .logo-title,.sidebar.collapsed .nav-label,.sidebar.collapsed .nav-badge,.sidebar.collapsed .nav-group-title{display:none}
+.sidebar.collapsed .nav-item{justify-content:center; padding:10px 0}
+.main{margin-left:220px; padding:0 max(24px,env(safe-area-inset-right,0px)) 40px max(28px,env(safe-area-inset-left,0px)); transition:margin-left .2s}
+.sidebar.collapsed + .main{margin-left:60px}
+@media (max-width:720px){
+  .sidebar{position:static; width:auto; flex-direction:row; align-items:center; padding:12px; flex-wrap:wrap; border-right:none; border-bottom:1px solid var(--line)}
+  .sidebar .logo{border-bottom:none; margin-bottom:0; padding:0 12px 0 0}
+  .sidebar .nav-group-title{display:none}
+  .sidebar .nav-item{border-left:none; border-bottom:3px solid transparent; padding:8px 10px}
+  .sidebar .nav-item.active{border-bottom-color:var(--accent); border-left-color:transparent}
+  .sidebar .nav-badge{display:none}
+  .sidebar-toggle{display:none}
+  .main{margin-left:0; padding:16px}
+}
+.wrap{max-width:1080px;margin:0 auto;padding-block:28px 60px}
+
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:20px;margin:0;font-weight:700}
+.sub{color:var(--fg-2);font-size:13px;margin-top:2px}
+.actions{display:flex;gap:8px;align-items:center}
+button{
+  font:inherit;font-size:13px;padding:7px 14px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--line);background:var(--surface);color:var(--fg);
+}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600}
+a.navlink{
+  font:inherit;font-size:13px;padding:7px 14px;border-radius:8px;
+  border:1px solid var(--line);background:var(--surface);color:var(--accent);
+  text-decoration:none;font-weight:600;display:inline-flex;align-items:center;
+}
+a.navlink:hover{border-color:var(--accent)}
+
+/* 快捷周期标签 */
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{
+  font:inherit;font-size:13px;padding:5px 14px;border-radius:20px;cursor:pointer;
+  border:1px solid var(--line);background:var(--surface);color:var(--fg-2);
+}
+.chip.active{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600}
+
+/* 自定义日期 */
+.custom{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.custom label{font-size:13px;color:var(--fg-2)}
+.custom input[type=date]{
+  font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;
+  border:1px solid var(--line);background:var(--surface-2);color:var(--fg);
+}
+
+/* 周期导航 */
+.nav{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.nav .label{font-size:17px;font-weight:700}
+.nav button{font-size:13px}
+
+/* 概览统计 */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:20px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:12px 16px;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s}
+.stat:hover{transform:translateY(-1px);box-shadow:var(--shadow-md)}
+.stat .n{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--fg)}
+.stat .l{color:var(--fg-2);font-size:12px;margin-top:2px}
+
+/* 两类总结并排 */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media (max-width:760px){ .cols{grid-template-columns:1fr} }
+.col{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.col h2{font-size:15px;margin:0 0 4px;font-weight:700}
+.col .col-sub{color:var(--fg-3);font-size:12px;margin-bottom:12px}
+
+/* AI 归纳文字 */
+.ai-summary{background:var(--surface-2);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:14px}
+.ai-summary::before{content:"AI 归纳";display:block;font-size:11px;color:var(--accent);letter-spacing:.4px;margin-bottom:6px;font-weight:700}
+.ai-summary.no-label::before{content:none}
+.ai-summary.pending{color:var(--fg-3)}
+.ai-summary.raw{white-space:pre-wrap}
+
+/* 主题卡片 */
+.theme{margin:0 0 10px}
+.theme-head{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.theme-head .t{font-weight:700;font-size:14px}
+.theme-head .sum{color:var(--fg-2);font-size:13px;flex:1}
+.theme-head .arrow{color:var(--fg-3);font-size:12px;transition:transform .15s}
+.theme-head.open .arrow{transform:rotate(90deg)}
+.theme-body{display:none;margin-top:8px;padding-left:6px;border-left:2px solid var(--line)}
+.theme.open .theme-body{display:block}
+.pt{margin:6px 0;font-size:13px;line-height:1.5}
+.pt .file{font-family:ui-monospace,monospace;font-size:12px;color:var(--accent);word-break:break-all;cursor:pointer;text-decoration:underline;text-decoration-style:dotted}
+.pt .file:hover{opacity:.8}
+.pt .what{color:var(--fg-2)}
+.tickets{margin-top:4px;font-size:12px;color:var(--fg-3)}
+.tickets .tk{display:inline-block;background:var(--chip);border-radius:4px;padding:1px 6px;margin:2px 4px 0 0;font-family:ui-monospace,monospace}
+
+/* 成员分工矩阵 */
+.member-matrix{display:flex;flex-direction:column;gap:8px}
+.mrow{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:none}
+.mrow .mname{font-weight:700;flex-shrink:0;min-width:70px;cursor:pointer;text-decoration:underline;text-decoration-style:dotted}
+.mrow .mname:hover{color:var(--accent)}
+.mrow .mfocus{display:flex;gap:4px;flex-wrap:wrap}
+.mrow .mfocus .tk{font-family:inherit;font-size:12px;cursor:pointer;color:var(--accent);background:var(--chip)}
+.mrow .mfocus .tk:hover{background:var(--accent);color:var(--accent-ink)}
+
+/* 成员行 / 文件行 */
+.row{display:flex;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.row:last-child{border-bottom:none}
+.row .name{font-weight:600;flex-shrink:0}
+.row .bar-wrap{flex:1;height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden;min-width:40px}
+.row .bar{height:100%;background:linear-gradient(90deg,var(--accent),#5b9bff);border-radius:4px}
+.row .val{color:var(--fg-2);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .mods{font-size:11px;color:var(--fg-3);width:100%;margin-top:2px}
+.row .fpath{font-family:ui-monospace,monospace;font-size:12px;flex:1;word-break:break-all}
+
+.empty{color:var(--fg-3);text-align:center;padding:30px 0}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;margin-top:16px;margin-bottom:4px}
+.sec-head .t{font-size:13px;font-weight:700;color:var(--fg-2)}
+.sec-head .c{font-size:12px;color:var(--fg-3)}
+
+/* 二级页面：右侧滑出抽屉 */
+.drawer-overlay{position:fixed;inset:0;background:rgba(10,12,18,.5);z-index:60;opacity:0;transition:opacity .2s}
+.drawer-overlay.show{opacity:1}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:var(--drawer-w,min(560px,92vw));max-width:92vw;background:var(--surface);border-left:1px solid var(--line);z-index:61;box-shadow:var(--shadow-lg);transform:translateX(100%);transition:transform .25s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column}
+.drawer-overlay.show .drawer{transform:translateX(0)}
+.drawer-resizer{position:absolute;top:0;left:0;bottom:0;width:8px;margin-left:-5px;cursor:ew-resize;z-index:62;touch-action:none}
+.drawer-resizer::after{content:'';position:absolute;top:50%;left:3px;transform:translateY(-50%);width:3px;height:44px;border-radius:2px;background:var(--fg-3);opacity:.55;transition:opacity .15s,background .15s}
+.drawer-resizer:hover::after,.drawer-resizer.dragging::after{background:var(--accent);opacity:1}
+.drawer-head{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);flex-shrink:0}
+.drawer-title{font-size:17px;font-weight:700;flex:1;line-height:1.4;word-break:break-all}
+.drawer-close{font-size:var(--fs-md);padding:5px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--fg-2);cursor:pointer;flex-shrink:0}
+.drawer-close:hover{color:var(--fg);border-color:var(--fg-3)}
+.drawer-body{flex:1;overflow-y:auto;padding:20px 22px}
+.phead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.ptitle{font-size:17px;font-weight:700;line-height:1.4;word-break:break-all}
+.phead button.close{display:none}
+.olist{margin-top:10px}
+.olist .item{padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.olist .item:hover{background:var(--surface-2)}
+.olist .item:last-child{border-bottom:none}
+.olist .subj{flex:1;word-break:break-all;font-size:13px}
+.olist .meta{color:var(--fg-3);font-size:12px;white-space:nowrap}
+.olist .h3{font-size:13px;font-weight:700;color:var(--fg-2);margin:10px 0 2px}
+.filelist .f{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.filelist .f span{word-break:break-all}
+.filelist .f .n{color:var(--fg-3);font-size:12px;white-space:nowrap;flex-shrink:0}
+.mini-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:12px}
+.mini-stat{background:var(--surface-2);border-radius:8px;padding:8px 12px}
+.mini-stat .n{font-size:18px;font-weight:700}
+.mini-stat .l{color:var(--fg-2);font-size:11px}
+.row{cursor:pointer}
+.row:hover{background:var(--surface-2)}
+.rawcommits{margin-top:20px}
+.rawcommits .rc-head{font-size:15px;font-weight:700;margin-bottom:8px}
+.rc-item{padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.rc-item:hover{background:var(--surface-2)}
+.rc-item .rc-subj{font-size:13px;word-break:break-all}
+.rc-item .rc-meta{color:var(--fg-3);font-size:12px;margin-top:2px}
+.diff{font-family:ui-monospace,monospace;font-size:12px;background:var(--surface-2);border-radius:8px;padding:10px;overflow-x:auto;white-space:pre;margin-top:8px}
+.body-txt{font-family:ui-monospace,monospace;font-size:12px;background:var(--surface-2);border-radius:8px;padding:10px;white-space:pre-wrap;margin-top:8px}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <button class="sidebar-toggle" id="sidebarToggle" title="折叠/展开侧边栏">‹</button>
+  <div class="logo">
+    <div class="logo-icon">AI</div>
+    <div class="logo-title">团队代码提交看板</div>
+  </div>
+  <div class="nav-group-title">看板</div>
+  <a class="nav-item" href="/"><span class="nav-icon">📋</span><span class="nav-label">提交看板</span></a>
+  <a class="nav-item" href="/heatmap"><span class="nav-icon">🔥</span><span class="nav-label">热点地图</span></a>
+  <a class="nav-item" href="/archaeology"><span class="nav-icon">🏺</span><span class="nav-label">代码考古</span></a>
+  <a class="nav-item active" href="/summary"><span class="nav-icon">📊</span><span class="nav-label">周期总结</span><span class="nav-badge" id="badge-period"></span></a>
+</aside>
+<div class="main">
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>周期总结</h1>
+      <div class="sub">快捷周期 / 任意起止日期，看各成员与工程做了什么</div>
+    </div>
+    <div class="actions">
+      <button id="themeBtn" title="切换白天/黑夜模式">🌙</button>
+    </div>
+  </header>
+
+  <div class="quick" id="quick">
+    <button class="chip" data-q="today">今天</button>
+    <button class="chip" data-q="week">本周</button>
+    <button class="chip" data-q="lastweek">最近一周</button>
+    <button class="chip active" data-q="month">本月</button>
+    <button class="chip" data-q="lastmonth">上个月</button>
+    <button class="chip" data-q="quarter">本季度</button>
+    <button class="chip" data-q="year">今年</button>
+  </div>
+
+  <div class="custom">
+    <label>自定义周期</label>
+    <input type="date" id="dateFrom">
+    <span style="color:var(--fg-3)">至</span>
+    <input type="date" id="dateTo">
+    <button class="primary" id="applyBtn">应用</button>
+  </div>
+
+  <div class="nav">
+    <button id="prevBtn">◀ 上一个</button>
+    <div class="label" id="periodLabel">—</div>
+    <button id="nextBtn">下一个 ▶</button>
+  </div>
+
+  <section class="stats" id="stats"></section>
+
+  <div class="cols">
+    <div class="col">
+      <h2>👤 各成员做了什么</h2>
+      <div class="col-sub" id="memberSub"></div>
+      <div class="ai-summary pending" id="memberAi">AI 归纳生成中…</div>
+      <div id="memberList"></div>
+    </div>
+    <div class="col">
+      <h2>🛠 工程做了哪些改动</h2>
+      <div class="col-sub" id="projSub"></div>
+      <div class="ai-summary pending" id="projAi">AI 归纳生成中…</div>
+      <div id="moduleList"></div>
+      <div class="sec-head"><span class="t">改动最多的文件</span><span class="c" id="fileCount"></span></div>
+      <div id="fileList"></div>
+    </div>
+  </div>
+
+  <div class="rawcommits">
+    <div class="rc-head" id="rawCommitsHead">📜 本周期全部原始提交</div>
+    <div id="rawCommits"></div>
+  </div>
+</div>
+</div>
+
+<script>
+// 状态：当前周期用 {start, end, label} 表示；mode 区分"快捷周期"还是"任意起止"
+let MODE = 'quick';       // 'quick' | 'custom'
+let START = '';           // 当前周期 start（YYYY-MM-DD）
+let END = '';             // 当前周期 end（开区间）
+let LABEL = '';           // 展示用的友好标签（快捷周期名，或自定义日期区间）
+let CURRENT_QUICK = 'month';
+let DATA = null;
+
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+// 把 AI 返回的 JSON 字符串渲染成「主题清单 + 可展开代码依据」；非 JSON 则原样显示
+function renderThemes(text, emptyMsg){
+  if(emptyMsg) return `<div class="ai-summary pending">${esc(emptyMsg)}</div>`;
+  if(!text) return `<div class="ai-summary pending">AI 归纳生成中…</div>`;
+  const data = parseAiJson(text);
+  if(!data || !Array.isArray(data.themes) || !data.themes.length){
+    return `<div class="ai-summary raw">${esc(text)}</div>`;
+  }
+  const themes = data.themes.map((th,i)=>`
+    <div class="theme" data-i="${i}">
+      <div class="theme-head" onclick="this.parentNode.classList.toggle('open');this.classList.toggle('open')">
+        <span class="arrow">▶</span>
+        <span class="t">${esc(th.theme||'')}</span>
+        <span class="sum">${esc(th.summary||'')}</span>
+      </div>
+      <div class="theme-body">
+        ${(th.points||[]).map(p=>`<div class="pt"><span class="file" data-f="${esc(p.file||'')}" onclick="openFileDetail(this.dataset.f)">${esc(p.file||'')}</span><br><span class="what">${esc(p.what||'')}</span></div>`).join('')}
+        ${(th.tickets&&th.tickets.length)?`<div class="tickets">${th.tickets.map(t=>`<span class="tk">${esc(t)}</span>`).join('')}</div>`:''}
+      </div>
+    </div>`).join('');
+  return `<div class="ai-summary no-label">${themes}</div>`;
+}
+
+// 成员分工矩阵：每人列出 TA 负责的主题（引用工程主题名），不再重复聚类
+function renderMembers(text, emptyMsg){
+  if(emptyMsg) return `<div class="ai-summary pending">${esc(emptyMsg)}</div>`;
+  if(!text) return `<div class="ai-summary pending">AI 归纳生成中…</div>`;
+  const data = parseAiJson(text);
+  const members = data && Array.isArray(data.members) ? data.members : null;
+  if(!members || !members.length){
+    return `<div class="ai-summary raw">${esc(text)}</div>`;
+  }
+  const rows = members.map(m=>{
+    const focus = (m.focus||[]).map(f=>`<span class="tk" data-theme="${esc(f)}" onclick="openThemeCommits(this.dataset.theme)">${esc(f)}</span>`).join('');
+    return `<div class="mrow"><span class="mname" data-m="${esc(m.name||'')}" onclick="openMemberDetail(this.dataset.m)">${esc(m.name||'')}</span>${focus?`<span class="mfocus">${focus}</span>`:''}</div>`;
+  }).join('');
+  return `<div class="ai-summary no-label"><div class="member-matrix">${rows}</div></div>`;
+}
+
+// 点主题标签 → 展示该主题涉及的提交（用后端反查的 theme_commits）
+function openThemeCommits(themeName){
+  const tc = (DATA.theme_commits||[]).find(x=>x.theme===themeName);
+  const hashes = tc ? tc.hashes : [];
+  const cs = (DATA.commits||[]).filter(c=>hashes.indexOf(c.hash)>=0);
+  const items = cs.map(c=>commitItemHtml(c)).join('');
+  overlay({
+    _title: `主题：${esc(themeName)}`,
+    _body: `
+    <div class="mini-stats"><div class="mini-stat"><div class="n">${cs.length}</div><div class="l">相关提交</div></div></div>
+    <div class="olist">${items || '<div class="empty">未定位到提交</div>'}</div>`});
+  document.querySelectorAll('#overlay .item').forEach(el=>{
+    el.onclick=()=>openCommitDetail(el.dataset.h);
+  });
+}
+
+// 容错解析：AI 偶发输出非法 JSON（尾随逗号、markdown 代码块、前导文字、被截断）时尽量救回
+function parseAiJson(text){
+  let s = (text||'').trim();
+  if(!s) return null;
+  // 剥离 markdown 代码块 ```json ... ```
+  s = s.replace(/^```[a-zA-Z]*\s*/,'').replace(/\s*```$/,'');
+  // 若混有前导文字，截取到第一个 '{' 或 '[' 之后
+  const st = s.search(/[\{\[]/);
+  if(st > 0) s = s.slice(st);
+  // 去掉尾随逗号（对象/数组内 , 后紧跟 } 或 ]）
+  s = s.replace(/,\s*([}\]])/g, '$1');
+  try{ return JSON.parse(s); }catch(e){}
+  // 被 max_tokens 截断：截到最后一个完整闭合的 ] 或 }，再补齐未闭合的括号
+  const cut = truncateToCompleteJson(s);
+  if(cut){
+    try{ return JSON.parse(cut); }catch(e){}
+  }
+  return null;
+}
+
+// 把被截断的 JSON 截到最后一个完整的 ] 或 }，并补齐括号使结构闭合
+function truncateToCompleteJson(s){
+  // 找最后一个 ] 或 } 的位置（在字符串外的才算，简单近似即可）
+  let lastClose = -1, inStr = false, esc = false;
+  for(let i=0;i<s.length;i++){
+    const ch = s[i];
+    if(inStr){
+      if(esc) esc=false;
+      else if(ch==='\\') esc=true;
+      else if(ch==='"') inStr=false;
+    } else {
+      if(ch==='"') inStr=true;
+      else if(ch===']'||ch==='}') lastClose=i;
+    }
+  }
+  if(lastClose < 0) return null;
+  let t = s.slice(0, lastClose+1);
+  // 补齐未闭合的括号：数 { [ 与 } ] 的差
+  let depth = 0; const stack=[];
+  inStr=false; esc=false;
+  for(let i=0;i<t.length;i++){
+    const ch=t[i];
+    if(inStr){ if(esc)esc=false; else if(ch==='\\')esc=true; else if(ch==='"')inStr=false; continue; }
+    if(ch==='"'){ inStr=true; continue; }
+    if(ch==='{'||ch==='[') stack.push(ch);
+    else if(ch==='}'||ch===']'){ const o=stack.pop(); }
+  }
+  while(stack.length){
+    const o=stack.pop();
+    t += (o==='{') ? '}' : ']';
+  }
+  return t;
+}
+
+function fmt(d){ // Date -> YYYY-MM-DD
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function today(){ return new Date(); }
+function todayStr(){ return fmt(today()); }
+
+// ===== 主题切换 =====
+let theme = (()=>{ try{ return localStorage.getItem('ail-theme')||''; }catch(e){ return ''; } })();
+function applyTheme(){
+  if(theme==='dark') document.documentElement.setAttribute('data-theme','dark');
+  else if(theme==='light') document.documentElement.setAttribute('data-theme','light');
+  else document.documentElement.removeAttribute('data-theme');
+  document.getElementById('themeBtn').textContent = (theme==='dark') ? '☀️' : '🌙';
+}
+function toggleTheme(){
+  const isDark = document.documentElement.getAttribute('data-theme')==='dark'
+              || (getComputedStyle(document.documentElement).colorScheme==='dark' && !document.documentElement.getAttribute('data-theme'));
+  theme = isDark ? 'light' : 'dark';
+  try{ localStorage.setItem('ail-theme', theme); }catch(e){}
+  applyTheme();
+}
+applyTheme();
+document.getElementById('themeBtn').addEventListener('click', toggleTheme);
+
+// ===== 快捷周期定义 =====
+function quickRange(q){
+  const t = today();
+  const y = t.getFullYear(), m = t.getMonth(), d = t.getDate();
+  let s, e, label;
+  if(q==='today'){ s = new Date(y,m,d); e = new Date(y,m,d+1); label = `${y} 年 ${m+1} 月 ${d} 日`; }
+  else if(q==='week'){ const wd = (t.getDay()+6)%7; s = new Date(y,m,d-wd); e = new Date(y,m,d-wd+7); label = '本周'; }
+  else if(q==='lastweek'){ s = new Date(y,m,d-6); e = new Date(y,m,d+1); label = '最近一周'; }
+  else if(q==='month'){ s = new Date(y,m,1); e = new Date(y,m+1,1); label = `${y} 年 ${m+1} 月`; }
+  else if(q==='lastmonth'){ s = new Date(y,m-1,1); e = new Date(y,m,1); label = `${y} 年 ${m} 月`; }
+  else if(q==='quarter'){ const qm = Math.floor(m/3)*3; s = new Date(y,qm,1); e = new Date(y,qm+3,1); label = `${y} 年第 ${Math.floor(m/3)+1} 季度`; }
+  else if(q==='year'){ s = new Date(y,0,1); e = new Date(y+1,0,1); label = `${y} 年`; }
+  else { s = new Date(y,m,1); e = new Date(y,m+1,1); label = `${y} 年 ${m+1} 月`; }
+  return { start: fmt(s), end: fmt(e), label };
+}
+
+// ===== 粒度周期（用于"上一个/下一个"翻动） =====
+
+function showLoading(){
+  document.getElementById('periodLabel').textContent = '加载中…';
+  const ma = document.getElementById('memberAi');
+  const pa = document.getElementById('projAi');
+  ma.classList.add('pending'); ma.textContent = 'AI 归纳生成中…';
+  pa.classList.add('pending'); pa.textContent = 'AI 归纳生成中…';
+}
+
+async function load(){
+  // 快捷周期和任意起止都用 start/end 传给后端
+  const url = `/api/summary?start=${START}&end=${END}`;
+  showLoading();
+  const r = await fetch(url);
+  DATA = await r.json();
+  render();
+}
+
+function render(){
+  document.getElementById('periodLabel').textContent = LABEL || DATA.label;
+  const s = DATA.stat;
+
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="n">${s.total_commits}</div><div class="l">提交</div></div>
+    <div class="stat"><div class="n">${s.members.length}</div><div class="l">活跃成员</div></div>
+    <div class="stat"><div class="n">${s.total_add}</div><div class="l">新增行</div></div>
+    <div class="stat"><div class="n">${s.total_del}</div><div class="l">删除行</div></div>`;
+
+  // 导航徽标：本周期提交数
+  const b = document.getElementById('badge-period');
+  if(b) b.textContent = s.total_commits;
+
+  const ma = document.getElementById('memberAi');
+  const pa = document.getElementById('projAi');
+  pa.innerHTML = renderThemes(DATA.project_ai, s.total_commits ? null : '本周期无提交');
+  ma.innerHTML = renderMembers(DATA.member_ai, s.total_commits ? null : '本周期无提交');
+
+  document.getElementById('memberSub').textContent = `${s.members.length} 位成员 · ${s.total_commits} 次提交`;
+  document.getElementById('projSub').textContent = `涉及 ${s.files.length} 个文件`;
+
+  const maxCommits = Math.max(1, ...s.members.map(m=>m.commits));
+  if(s.members.length){
+    document.getElementById('memberList').innerHTML = s.members.map(m=>{
+      const mods = m.modules && Object.keys(m.modules).length ? Object.entries(m.modules).slice(0,4).map(([k,v])=>`${esc(k)}·${v}`).join('　') : '';
+      return `<div class="row" data-m="${esc(m.name)}">
+        <span class="name">${esc(m.name)}</span>
+        <div class="bar-wrap"><div class="bar" style="width:${(m.commits/maxCommits*100).toFixed(0)}%"></div></div>
+        <span class="val">${m.commits} 次 · +${m.add} −${m.del}</span>
+        ${mods ? `<div class="mods">${mods}</div>` : ''}
+      </div>`;
+    }).join('');
+    document.querySelectorAll('#memberList .row').forEach(el=>{
+      el.onclick = ()=>openMemberDetail(el.dataset.m);
+    });
+  } else {
+    document.getElementById('memberList').innerHTML = '<div class="empty">本周期无提交</div>';
+  }
+
+  if(s.modules.length){
+    const maxMod = s.modules[0].count;
+    document.getElementById('moduleList').innerHTML = s.modules.map(x=>{
+      return `<div class="row" data-mod="${esc(x.name)}">
+        <span class="name">${esc(x.name)}</span>
+        <div class="bar-wrap"><div class="bar" style="width:${(x.count/maxMod*100).toFixed(0)}%"></div></div>
+        <span class="val">${x.count} 处改动</span>
+      </div>`;
+    }).join('');
+    document.querySelectorAll('#moduleList .row').forEach(el=>{
+      el.onclick = ()=>openModuleDetail(el.dataset.mod);
+    });
+  } else {
+    document.getElementById('moduleList').innerHTML = '<div class="empty">本周期无改动</div>';
+  }
+
+  document.getElementById('fileCount').textContent = `共 ${s.files.length} 个`;
+  if(s.files.length){
+    document.getElementById('fileList').innerHTML = s.files.slice(0,20).map(f=>{
+      return `<div class="row" data-f="${esc(f.path)}">
+        <span class="fpath">${esc(f.path)}</span>
+        <span class="val">${f.commits} 次 · ${f.authors.length} 人</span>
+      </div>`;
+    }).join('');
+    document.querySelectorAll('#fileList .row').forEach(el=>{
+      el.onclick = ()=>openFileDetail(el.dataset.f);
+    });
+  } else {
+    document.getElementById('fileList').innerHTML = '<div class="empty">—</div>';
+  }
+
+  // 本周期全部原始提交（内嵌列表）
+  const rcs = DATA.commits || [];
+  document.getElementById('rawCommitsHead').textContent = `📜 本周期全部原始提交（${rcs.length} 条）`;
+  if(rcs.length){
+    document.getElementById('rawCommits').innerHTML = rcs.map(c=>`
+      <div class="rc-item" data-h="${c.hash}">
+        <div class="rc-subj">${esc(c.subject)}</div>
+        <div class="rc-meta">${esc(c.author)} · ${c.short} · ${c.date.slice(0,16).replace('T',' ')} · +${c.stat.add} −${c.stat.del}</div>
+      </div>`).join('');
+    document.querySelectorAll('#rawCommits .rc-item').forEach(el=>{
+      el.onclick = ()=>openCommitDetail(el.dataset.h);
+    });
+  } else {
+    document.getElementById('rawCommits').innerHTML = '<div class="empty">本周期无提交</div>';
+  }
+
+  // 高亮
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active', MODE==='quick' && c.dataset.q===CURRENT_QUICK));
+}
+
+// ===== 侧边栏折叠（记住状态） =====
+(function(){
+  const sb = document.querySelector('.sidebar');
+  const btn = document.getElementById('sidebarToggle');
+  if(!sb || !btn) return;
+  function setCollapsed(v){
+    sb.classList.toggle('collapsed', v);
+    btn.textContent = v ? '›' : '‹';
+    try{ localStorage.setItem('ail-sidebar-collapsed', v?'1':'0'); }catch(e){}
+  }
+  try{ if(localStorage.getItem('ail-sidebar-collapsed')==='1') setCollapsed(true); }catch(e){}
+  btn.addEventListener('click', ()=>{ setCollapsed(!sb.classList.contains('collapsed')); });
+})();
+
+// ===== 二级页面（右侧滑出抽屉）=====
+function closeOverlay(){ const o=document.getElementById('overlay'); if(o){ o.classList.remove('show'); setTimeout(()=>o.remove(),220); } }
+function overlay(html){
+  closeOverlay();
+  const d=document.createElement('div');
+  d.id='overlay'; d.className='drawer-overlay';
+  d.innerHTML=`<aside class="drawer">
+    <div class="drawer-resizer" title="拖动调节宽度"></div>
+    <div class="drawer-head"><div class="drawer-title">${html._title||''}</div><button class="drawer-close">✕</button></div>
+    <div class="drawer-body">${html._body||''}</div>
+  </aside>`;
+  document.body.appendChild(d);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('show')));
+  d.addEventListener('click',e=>{ if(e.target===d) closeOverlay(); });
+  d.querySelector('.drawer-close').onclick=closeOverlay;
+  document.addEventListener('keydown',function esc(e){ if(e.key==='Escape'){ closeOverlay(); document.removeEventListener('keydown',esc);} });
+  // 左缘拖动调节宽度（320px ~ 92vw，宽度记入 localStorage）
+  (function(){
+    const drawer=d.querySelector('.drawer'), rz=d.querySelector('.drawer-resizer');
+    let saved; try{ saved=parseInt(localStorage.getItem('ail-drawer-width'),10); }catch(e){}
+    if(saved && saved>=320){ drawer.style.setProperty('--drawer-w', saved+'px'); }
+    let dragging=false;
+    function applyW(w){
+      const vw=window.innerWidth, min=320, max=Math.floor(vw*0.92);
+      w=Math.max(min, Math.min(max, w));
+      drawer.style.setProperty('--drawer-w', w+'px');
+      try{ localStorage.setItem('ail-drawer-width', w); }catch(e){}
+    }
+    rz.addEventListener('mousedown', e=>{ e.preventDefault(); dragging=true; rz.classList.add('dragging'); document.body.style.userSelect='none'; });
+    document.addEventListener('mousemove', e=>{ if(dragging) applyW(window.innerWidth - e.clientX); });
+    document.addEventListener('mouseup', ()=>{ if(dragging){ dragging=false; rz.classList.remove('dragging'); document.body.style.userSelect=''; } });
+    rz.addEventListener('touchstart', e=>{ dragging=true; rz.classList.add('dragging'); }, {passive:true});
+    document.addEventListener('touchmove', e=>{ if(dragging) applyW(window.innerWidth - e.touches[0].clientX); }, {passive:true});
+    document.addEventListener('touchend', ()=>{ if(dragging){ dragging=false; rz.classList.remove('dragging'); } });
+  })();
+  return d.querySelector('.drawer-body');
+}
+
+function commitItemHtml(c){
+  return `<div class="item" data-h="${c.hash}">
+    <span class="subj">${esc(c.subject)}</span>
+    <span class="meta">${esc(c.author)} · ${c.short} · ${c.date.slice(0,10)}</span>
+  </div>`;
+}
+
+// 成员详情：该成员本周期提交列表
+function openMemberDetail(name){
+  const cs = (DATA.commits||[]).filter(c=>c.author===name);
+  const add = cs.reduce((s,c)=>s+c.stat.add,0);
+  const del = cs.reduce((s,c)=>s+c.stat.del,0);
+  const items = cs.map(c=>commitItemHtml(c)).join('');
+  overlay({
+    _title: esc(name),
+    _body: `
+    <div class="mini-stats">
+      <div class="mini-stat"><div class="n">${cs.length}</div><div class="l">本周期提交</div></div>
+      <div class="mini-stat"><div class="n">+${add}</div><div class="l">新增行</div></div>
+      <div class="mini-stat"><div class="n">−${del}</div><div class="l">删除行</div></div>
+    </div>
+    <div class="h3">本周期提交（点击查看详情）</div>
+    <div class="olist">${items || '<div class="empty">无提交</div>'}</div>`});
+  document.querySelectorAll('#overlay .item').forEach(el=>{
+    el.onclick=()=>openCommitDetail(el.dataset.h);
+  });
+}
+
+// 模块详情：该模块本周期涉及的提交
+function openModuleDetail(mod){
+  const cs = (DATA.commits||[]).filter(c=>c.files.some(f=>{
+    const p = f.path.replace(/^\//,'');
+    const t = p.includes('/') ? p.split('/')[0] : '其他';
+    return t===mod;
+  }));
+  const items = cs.map(c=>commitItemHtml(c)).join('');
+  overlay({
+    _title: `模块 ${esc(mod)}`,
+    _body: `
+    <div class="mini-stats"><div class="mini-stat"><div class="n">${cs.length}</div><div class="l">涉及提交</div></div></div>
+    <div class="olist">${items || '<div class="empty">无提交</div>'}</div>`});
+  document.querySelectorAll('#overlay .item').forEach(el=>{
+    el.onclick=()=>openCommitDetail(el.dataset.h);
+  });
+}
+
+// 文件详情：该文件改动历史（实时取）
+async function openFileDetail(path){
+  overlay({ _title: esc(path), _body: '<div class="empty">加载历史…</div>' });
+  try{
+    const r = await fetch('/api/file/commits/'+encodeURIComponent(path));
+    const d = await r.json();
+    const rows = (d.recent||[]).map(s=>`<div class="filelist"><div class="f"><span>${esc(s)}</span></div></div>`).join('');
+    overlay({
+      _title: esc(path),
+      _body: `
+      <div class="h3">改动历史（最近 20 条）</div>
+      ${rows || '<div class="empty">无记录</div>'}`});
+  }catch(e){
+    overlay({ _title: esc(path), _body: '<div class="empty">加载失败</div>' });
+  }
+}
+
+// 提交详情：完整 diff（复用 /api/commit）
+async function openCommitDetail(hash){
+  const bodyEl = overlay({ _title: '加载中…', _body: '' });
+  try{
+    const r = await fetch('/api/commit/'+hash);
+    const c = await r.json();
+    if(c.error){ closeOverlay(); return; }
+    const files = (c.files||[]).map(f=>{
+      const n = f.binary ? '二进制' : `+${f.add} −${f.del}`;
+      return `<div class="filelist"><div class="f"><span>${esc(f.path)}</span><span class="n">${n}</span></div></div>`;
+    }).join('');
+    const bodyHtml = c.body ? `<div class="body-txt">${esc(c.body)}</div>` : '';
+    document.getElementById('overlay').querySelector('.drawer-title').textContent = c.subject;
+    bodyEl.innerHTML = `
+      <div class="rc-meta" style="margin-bottom:8px">${esc(c.author)} · ${esc(c.email||'')} · ${esc(c.date)}</div>
+      ${bodyHtml}
+      <div class="h3">改动文件</div>
+      ${files}
+      <div class="h3">代码 diff</div>
+      <div class="diff">${esc(c.diff||'')}</div>`;
+  }catch(e){
+    overlay({ _title: '加载失败', _body: '' });
+  }
+}
+
+// 快捷标签点击
+document.getElementById('quick').addEventListener('click', e=>{
+  const c = e.target.closest('.chip');
+  if(!c) return;
+  CURRENT_QUICK = c.dataset.q;
+  const r = quickRange(c.dataset.q);
+  MODE = 'quick'; START = r.start; END = r.end;
+  document.getElementById('dateFrom').value = '';
+  document.getElementById('dateTo').value = '';
+  load();
+});
+
+// 自定义日期应用
+document.getElementById('applyBtn').addEventListener('click', ()=>{
+  const from = document.getElementById('dateFrom').value;
+  const to = document.getElementById('dateTo').value;
+  if(!from || !to){ alert('请选择起止日期'); return; }
+  if(from >= to){ alert('结束日期需晚于开始日期'); return; }
+  MODE = 'custom'; START = from; END = to;
+  load();
+});
+
+// 上一个/下一个：按当前快捷周期的自然单位翻动
+function shiftQuick(q, offset){
+  const t = today();
+  const y = t.getFullYear(), m = t.getMonth(), d = t.getDate();
+  const map = {
+    today:      {s:new Date(y,m,d+offset),            e:new Date(y,m,d+offset+1), g:'day'},
+    week:       {s:new Date(y,m,d+offset*7-((t.getDay()+6)%7)), e:null, g:'week'},
+    lastweek:   {s:new Date(y,m,d-6+offset*7),        e:new Date(y,m,d+1+offset*7), g:'week'},
+    month:      {s:new Date(y,m+offset,1),            e:new Date(y,m+offset+1,1), g:'month'},
+    lastmonth:  {s:new Date(y,m-1+offset,1),          e:new Date(y,m+offset,1), g:'month'},
+    quarter:    {s:new Date(y,Math.floor(m/3)*3+offset*3,1), e:null, g:'quarter'},
+    year:       {s:new Date(y+offset,0,1),            e:new Date(y+offset+1,0,1), g:'year'},
+  };
+  const o = map[q];
+  let start = o.s, end = o.e;
+  if(o.g==='week') end = new Date(start.getFullYear(), start.getMonth(), start.getDate()+7);
+  if(o.g==='quarter') end = new Date(start.getFullYear(), start.getMonth()+3, 1);
+  return { start: fmt(start), end: fmt(end), q };
+}
+
+document.getElementById('prevBtn').addEventListener('click', ()=>{
+  if(MODE==='custom') return;
+  const r = shiftQuick(CURRENT_QUICK, -1);
+  START = r.start; END = r.end; MODE = 'quick';
+  document.getElementById('dateFrom').value = '';
+  document.getElementById('dateTo').value = '';
+  load();
+});
+document.getElementById('nextBtn').addEventListener('click', ()=>{
+  if(MODE==='custom') return;
+  const r = shiftQuick(CURRENT_QUICK, +1);
+  START = r.start; END = r.end; MODE = 'quick';
+  document.getElementById('dateFrom').value = '';
+  document.getElementById('dateTo').value = '';
+  load();
+});
+
+// 初始：默认"本月"
+(()=>{
+  const r = quickRange('month');
+  MODE='quick'; START=r.start; END=r.end; CURRENT_QUICK='month';
+  load();
+})();
+</script>
+</body>
+</html>

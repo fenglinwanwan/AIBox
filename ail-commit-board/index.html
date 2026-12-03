@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>团队代码提交看板</title>
+<style>
+/* ===== 设计令牌：对齐团队工作台（WCAG AA 校准色 + 语义化圆角/字号阶梯） ===== */
+:root{
+  /* 背景/表面 */
+  --bg:#f8f9fb; --surface:#ffffff; --surface-2:#eef1f6;
+  /* 文字（三级灰阶，对比度逐级达标） */
+  --fg:#1a1d26; --fg-2:#5b6270; --fg-3:#8b93a3;
+  --line:#e5e7eb;
+  /* 主色（工作台 primary #3f5ce0，白底对比度 5.50:1） */
+  --accent:#3f5ce0; --accent-ink:#ffffff;
+  --accent-soft:#eef1ff; --accent-dark:#3348b8;
+  /* 语义色（校准：success 5.48 / warning 4.77 / danger 4.83，均 ≥4.5:1） */
+  --good:#047857; --warn:#b45309; --crit:#dc2626;
+  --good-ink:#065f46; --warn-ink:#92400e; --crit-ink:#b91c1c;
+  --chip:#e9edf6;
+  /* 圆角阶梯（语义化 4 档：小控件/控件/容器/胶囊） */
+  --r-sm:6px; --r-md:10px; --r-lg:14px; --r-full:999px;
+  /* 字号阶梯（5 档，档间 ≥2px） */
+  --fs-xs:11px; --fs-sm:12px; --fs-md:13px; --fs-lg:15px; --fs-xl:22px;
+  /* 阴影层次 */
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
+  --shadow-md:0 4px 12px rgba(16,24,40,.08);
+  --shadow-lg:0 12px 40px rgba(16,24,40,.14);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1117; --surface:#1a1d27; --surface-2:#262b38;
+    --fg:#e6e8ee; --fg-2:#aab2c0; --fg-3:#7c8494;
+    --line:#2a2e3d;
+    --accent:#6b8aff; --accent-ink:#0c1220;
+    --accent-soft:#222940; --accent-dark:#8aa2ff;
+    --good:#34d399; --warn:#fbbf24; --crit:#f87171;
+    --good-ink:#6ee7b7; --warn-ink:#fcd34d; --crit-ink:#fca5a5;
+    --chip:#2b3342;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.35);
+    --shadow-md:0 4px 12px rgba(0,0,0,.4);
+    --shadow-lg:0 12px 40px rgba(0,0,0,.55);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1117; --surface:#1a1d27; --surface-2:#262b38;
+  --fg:#e6e8ee; --fg-2:#aab2c0; --fg-3:#7c8494;
+  --line:#2a2e3d;
+  --accent:#6b8aff; --accent-ink:#0c1220;
+  --accent-soft:#222940; --accent-dark:#8aa2ff;
+  --good:#34d399; --warn:#fbbf24; --crit:#f87171;
+  --good-ink:#6ee7b7; --warn-ink:#fcd34d; --crit-ink:#fca5a5;
+  --chip:#2b3342;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.35);
+  --shadow-md:0 4px 12px rgba(0,0,0,.4);
+  --shadow-lg:0 12px 40px rgba(0,0,0,.55);
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:15px; line-height:1.55;
+}
+
+/* ===== 侧边栏布局（对齐团队工作台） ===== */
+.sidebar{
+  position:fixed; left:0; top:0; bottom:0; width:220px; z-index:50;
+  background:var(--surface); border-right:1px solid var(--line);
+  display:flex; flex-direction:column; padding:20px 12px;
+}
+.sidebar .logo{display:flex; align-items:center; gap:10px; padding:0 8px 18px; border-bottom:1px solid var(--line); margin-bottom:12px}
+.sidebar .logo-icon{width:32px; height:32px; border-radius:var(--r-md); background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:800; flex-shrink:0}
+.sidebar .logo-title{font-weight:700; font-size:15px; white-space:nowrap; overflow:hidden}
+.sidebar .nav-group-title{font-size:var(--fs-xs); font-weight:600; color:var(--fg-3); text-transform:uppercase; letter-spacing:.5px; padding:14px 10px 6px}
+.sidebar .nav-item{display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:var(--r-md); cursor:pointer; color:var(--fg-2); font-size:14px; text-decoration:none; border-left:3px solid transparent; transition:background .15s,color .15s,border-color .15s}
+.sidebar .nav-item:hover{background:var(--surface-2); color:var(--fg)}
+.sidebar .nav-item.active{background:var(--accent-soft); color:var(--accent); border-left-color:var(--accent); font-weight:600}
+.sidebar .nav-icon{width:20px; text-align:center; font-size:16px; flex-shrink:0}
+.sidebar .nav-label{flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.sidebar .nav-badge{font-size:var(--fs-xs); font-weight:700; color:var(--accent); background:var(--accent-soft); border-radius:var(--r-full); padding:1px 7px; flex-shrink:0}
+/* 折叠：点 toggle 收成窄条只留图标 */
+.sidebar-toggle{position:absolute; right:-11px; top:26px; width:22px; height:22px; border-radius:50%; background:var(--surface); border:1px solid var(--line); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:var(--fs-xs); color:var(--fg-3); z-index:51; transition:color .15s,border-color .15s,transform .3s}
+.sidebar-toggle:hover{border-color:var(--accent); color:var(--accent)}
+.sidebar.collapsed .sidebar-toggle{transform:rotate(180deg)}
+.sidebar.collapsed{width:60px}
+.sidebar.collapsed .logo{padding:0 6px 14px}
+.sidebar.collapsed .logo-title,.sidebar.collapsed .nav-label,.sidebar.collapsed .nav-badge,.sidebar.collapsed .nav-group-title{display:none}
+.sidebar.collapsed .nav-item{justify-content:center; padding:10px 0}
+.main{margin-left:220px; padding:0 max(24px,env(safe-area-inset-right,0px)) 40px max(28px,env(safe-area-inset-left,0px)); transition:margin-left .2s}
+.sidebar.collapsed + .main{margin-left:60px}
+@media (max-width:720px){
+  .sidebar{position:static; width:auto; flex-direction:row; align-items:center; padding:12px; flex-wrap:wrap; border-right:none; border-bottom:1px solid var(--line)}
+  .sidebar .logo{border-bottom:none; margin-bottom:0; padding:0 12px 0 0}
+  .sidebar .nav-group-title{display:none}
+  .sidebar .nav-item{border-left:none; border-bottom:3px solid transparent; padding:8px 10px}
+  .sidebar .nav-item.active{border-bottom-color:var(--accent); border-left-color:transparent}
+  .sidebar .nav-badge{display:none}
+  .sidebar-toggle{display:none}
+  .main{margin-left:0; padding:16px}
+}
+
+.wrap{max-width:1120px;margin:0 auto;padding-block:28px 0}
+
+/* 顶部 */
+header.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:22px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+h1{font-size:var(--fs-xl);margin:0;font-weight:700;letter-spacing:.2px}
+.sub{color:var(--fg-3);font-size:var(--fs-sm);margin-top:3px}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{
+  font:inherit;font-size:var(--fs-md);padding:7px 14px;border-radius:var(--r-md);cursor:pointer;
+  border:1px solid var(--line);background:var(--surface);color:var(--fg);
+  transition:background .16s,border-color .16s,color .16s,box-shadow .16s;
+}
+button:hover{background:var(--surface-2)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600;box-shadow:var(--shadow)}
+button.primary:hover{background:var(--accent-dark)}
+button:disabled{opacity:.5;cursor:default}
+select{
+  font:inherit;font-size:var(--fs-md);padding:7px 10px;border-radius:var(--r-md);
+  border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;
+}
+select:hover{border-color:var(--accent)}
+select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a.navlink{
+  font:inherit;font-size:var(--fs-md);padding:7px 14px;border-radius:var(--r-md);
+  border:1px solid var(--line);background:var(--surface);color:var(--fg-2);
+  text-decoration:none;font-weight:600;display:inline-flex;align-items:center;
+  transition:border-color .16s,color .16s,background .16s;
+}
+a.navlink:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+/* 概览统计 */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 18px;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s}
+.stat:hover{transform:translateY(-1px);box-shadow:var(--shadow-md)}
+.stat .n{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--fg)}
+.stat .l{color:var(--fg-3);font-size:var(--fs-sm);margin-top:2px}
+
+/* 成员列表 */
+h2.sec{font-size:var(--fs-md);font-weight:700;color:var(--fg-3);text-transform:uppercase;letter-spacing:.6px;margin:24px 0 10px}
+.members{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.member{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;cursor:pointer;box-shadow:var(--shadow);transition:border-color .15s,box-shadow .15s}
+.member:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
+.member .name{font-weight:700}
+.member .meta{color:var(--fg-3);font-size:var(--fs-sm);margin-top:3px}
+.member .mods{margin-top:8px;display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:var(--fs-xs);background:var(--chip);color:var(--fg-2);padding:2px 8px;border-radius:var(--r-full);font-weight:600}
+.member.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),var(--shadow-md)}
+
+/* 提交时间线 */
+.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 14px}
+.filters input[type=search]{
+  font:inherit;font-size:var(--fs-md);padding:7px 12px;border-radius:var(--r-md);
+  border:1px solid var(--line);background:var(--surface);color:var(--fg);flex:1;min-width:160px;
+}
+.filters input[type=search]:focus{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent)}
+.filters select, .filters input[type=date]{
+  font:inherit;font-size:var(--fs-md);padding:7px 10px;border-radius:var(--r-md);
+  border:1px solid var(--line);background:var(--surface);color:var(--fg);
+}
+.filters .daterange{display:flex;align-items:center;gap:4px;font-size:var(--fs-sm);color:var(--fg-3)}
+.filters #clearDate{font-size:var(--fs-sm);padding:7px 12px}
+.commit{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px;margin-bottom:12px;box-shadow:var(--shadow);transition:box-shadow .15s,border-color .15s}
+.commit:hover{box-shadow:var(--shadow-md);border-color:#d4d9e2}
+.commit .head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.commit .subj{font-weight:600}
+.commit .author{font-size:var(--fs-sm);color:var(--accent);font-weight:600;white-space:nowrap}
+.commit .date{font-size:var(--fs-sm);color:var(--fg-3);white-space:nowrap}
+.commit .hash{font-size:var(--fs-xs);color:var(--fg-3);font-family:ui-monospace,monospace}
+.ai{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;margin-top:12px;font-size:13.5px;color:var(--fg);line-height:1.6}
+.ai::before{content:"AI 描述";display:block;font-size:var(--fs-xs);color:var(--fg-3);letter-spacing:.4px;margin-bottom:5px;font-weight:600}
+.ai.pending{color:var(--fg-3)}
+.ai.no-label::before{content:none}
+.mini-btn{font-size:var(--fs-xs);padding:2px 8px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--fg-2);cursor:pointer;font-weight:400;vertical-align:middle;transition:border-color .15s,color .15s}
+.mini-btn:hover{border-color:var(--accent);color:var(--accent)}
+.mini-btn:disabled{opacity:.5;cursor:default}
+.dim{color:var(--fg-3)}
+.err{color:var(--crit)}
+.files{margin-top:10px;font-size:var(--fs-sm);color:var(--fg-2)}
+.files .f{font-family:ui-monospace,monospace;font-size:11.5px;display:block;margin-top:2px}
+.files .more{color:var(--fg-3)}
+.badge{font-size:var(--fs-xs);padding:2px 8px;border-radius:var(--r-full);font-weight:600}
+.badge.fix{background:rgba(220,38,38,.12);color:var(--crit-ink)}
+.badge.new{background:rgba(4,120,87,.12);color:var(--good-ink)}
+.badge.mod{background:rgba(180,83,9,.12);color:var(--warn-ink)}
+.empty{color:var(--fg-3);text-align:center;padding:40px 0}
+.statbar{display:flex;gap:10px;font-size:var(--fs-sm);color:var(--fg-3);margin-left:auto}
+
+/* ===== 详情层（右侧滑出抽屉） ===== */
+.drawer-overlay{position:fixed; inset:0; background:rgba(10,12,18,.5); z-index:60; opacity:0; transition:opacity .2s}
+.drawer-overlay.show{opacity:1}
+.drawer{position:fixed; top:0; right:0; bottom:0; width:var(--drawer-w,min(560px,92vw)); max-width:92vw; background:var(--surface); border-left:1px solid var(--line); z-index:61; box-shadow:var(--shadow-lg); transform:translateX(100%); transition:transform .25s cubic-bezier(.4,0,.2,1); display:flex; flex-direction:column}
+.drawer-overlay.show .drawer{transform:translateX(0)}
+.drawer-resizer{position:absolute; top:0; left:0; bottom:0; width:8px; margin-left:-5px; cursor:ew-resize; z-index:62; touch-action:none}
+.drawer-resizer::after{content:''; position:absolute; top:50%; left:3px; transform:translateY(-50%); width:3px; height:44px; border-radius:2px; background:var(--fg-3); opacity:.55; transition:opacity .15s,background .15s}
+.drawer-resizer:hover::after,.drawer-resizer.dragging::after{background:var(--accent); opacity:1}
+.drawer-head{display:flex; align-items:center; gap:12px; padding:16px 20px; border-bottom:1px solid var(--line); flex-shrink:0}
+.drawer-title{font-size:var(--fs-lg); font-weight:700; flex:1; line-height:1.35; word-break:break-word}
+.drawer-close{font-size:var(--fs-md); padding:5px 12px; border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface); color:var(--fg-2); cursor:pointer; transition:border-color .15s,color .15s; flex-shrink:0}
+.drawer-close:hover{color:var(--fg); border-color:var(--fg-3)}
+.drawer-body{flex:1; overflow-y:auto; padding:20px 22px}
+.diffbox{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-md);padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--fs-sm);line-height:1.5;overflow-x:auto;white-space:pre;color:var(--fg);max-height:420px;overflow-y:auto}
+.diffbox .add{color:var(--good)}
+.diffbox .del{color:var(--crit)}
+.diffbox .hunk{color:var(--accent)}
+.filelist .f{padding:5px 0;border-bottom:1px solid var(--line);font-size:var(--fs-sm);font-family:ui-monospace,monospace;display:flex;justify-content:space-between;gap:10px}
+.filelist .f:last-child{border-bottom:none}
+.filelist .f .n{color:var(--fg-3);white-space:nowrap}
+.filelist .f.commit-item:hover span:first-child{color:var(--accent)}
+.mini-stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.mini-stat{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-md);padding:8px 14px}
+.mini-stat .n{font-weight:700;font-variant-numeric:tabular-nums}
+.mini-stat .l{font-size:var(--fs-xs);color:var(--fg-3)}
+
+/* git commit body 结构化展示 */
+.gitbody{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;font-size:13.5px}
+.gline{margin-bottom:5px}
+.gline:last-child{margin-bottom:0}
+.gkey{font-weight:700;color:var(--accent)}
+.gval{color:var(--fg)}
+.gcont{color:var(--fg-2)}
+
+/* 月份分组 */
+.month-group{margin-bottom:8px}
+.month-title{display:flex;align-items:baseline;gap:10px;margin-top:26px}
+.month-count{font-size:var(--fs-sm);color:var(--fg-3);font-weight:400;text-transform:none;letter-spacing:0}
+.drawer-body h3{font-size:var(--fs-md);color:var(--fg-3);font-weight:700;margin:18px 0 8px;text-transform:uppercase;letter-spacing:.5px}
+
+/* ===== 全局 toast 轻提示 ===== */
+.toast-wrap{position:fixed; top:20px; left:50%; transform:translateX(-50%); z-index:100; display:flex; flex-direction:column; gap:8px; pointer-events:none}
+.toast{background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); padding:10px 18px; box-shadow:var(--shadow-md); font-size:var(--fs-md); color:var(--fg); opacity:0; transform:translateY(-8px); transition:opacity .2s,transform .2s}
+.toast.show{opacity:1; transform:translateY(0)}
+.toast.success{border-color:var(--good)}
+.toast.error{border-color:var(--crit); color:var(--crit-ink)}
+@media (max-width:560px){
+  .commit .head{flex-direction:column;align-items:flex-start;gap:2px}
+  .drawer-body{padding:16px}
+}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <button class="sidebar-toggle" id="sidebarToggle" title="折叠/展开侧边栏">‹</button>
+  <div class="logo">
+    <div class="logo-icon">AI</div>
+    <div class="logo-title">团队代码提交看板</div>
+  </div>
+  <div class="nav-group-title">看板</div>
+  <a class="nav-item active" href="/"><span class="nav-icon">📋</span><span class="nav-label">提交看板</span><span class="nav-badge" id="badge-commits"></span></a>
+  <a class="nav-item" href="/heatmap"><span class="nav-icon">🔥</span><span class="nav-label">热点地图</span></a>
+  <a class="nav-item" href="/archaeology"><span class="nav-icon">🏺</span><span class="nav-label">代码考古</span></a>
+  <a class="nav-item" href="/summary"><span class="nav-icon">📊</span><span class="nav-label">周期总结</span></a>
+  <div class="nav-group-title">操作</div>
+  <div class="nav-item" id="themeToggle"><span class="nav-icon">🌙</span><span class="nav-label" id="themeLabel">切换主题</span></div>
+</aside>
+<div class="main">
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>团队代码提交看板</h1>
+      <div class="sub" id="repoName">—</div>
+    </div>
+    <div class="actions">
+      <span class="sub" id="updatedAt"></span>
+      <select id="modelSelect" title="AI 描述使用的模型"></select>
+      <button class="primary" id="refreshBtn">刷新</button>
+    </div>
+  </header>
+
+  <section class="stats" id="stats"></section>
+
+  <h2 class="sec">成员</h2>
+  <section class="members" id="members"></section>
+
+  <h2 class="sec">提交记录</h2>
+  <div class="filters">
+    <input type="search" id="search" placeholder="搜索提交内容 / 作者 / 工单号…">
+    <select id="monthSelect">
+      <option value="">全部月份</option>
+    </select>
+    <label class="daterange"><span>从</span><input type="date" id="dateFrom"></label>
+    <label class="daterange"><span>到</span><input type="date" id="dateTo"></label>
+    <button id="clearDate" title="清除日期筛选">清除</button>
+  </div>
+  <section id="commits"><div class="empty">加载中…</div></section>
+</div>
+
+<script>
+let DATA = null;
+let activeAuthor = null;
+
+// ===== 主题切换（白天/黑夜） =====
+let theme = (()=>{ try{ return localStorage.getItem('ail-theme')||''; }catch(e){ return ''; } })();
+function applyTheme(){
+  if(theme === 'dark') document.documentElement.setAttribute('data-theme','dark');
+  else if(theme === 'light') document.documentElement.setAttribute('data-theme','light');
+  else document.documentElement.removeAttribute('data-theme'); // 跟随系统
+  const icon = document.querySelector('#themeToggle .nav-icon');
+  if(icon) icon.textContent = (theme === 'dark') ? '☀️' : '🌙';
+}
+function toggleTheme(){
+  // 当前实际是暗色（含跟随系统暗色）就切亮，否则切暗
+  const isDark = document.documentElement.getAttribute('data-theme')==='dark'
+              || (getComputedStyle(document.documentElement).colorScheme==='dark' && !document.documentElement.getAttribute('data-theme'));
+  theme = isDark ? 'light' : 'dark';
+  try{ localStorage.setItem('ail-theme', theme); }catch(e){}
+  applyTheme();
+}
+applyTheme();
+document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+// ===== 侧边栏折叠（记住状态） =====
+(function(){
+  const sb = document.querySelector('.sidebar');
+  const btn = document.getElementById('sidebarToggle');
+  if(!sb || !btn) return;
+  function setCollapsed(v){
+    sb.classList.toggle('collapsed', v);
+    btn.textContent = v ? '›' : '‹';
+    try{ localStorage.setItem('ail-sidebar-collapsed', v?'1':'0'); }catch(e){}
+  }
+  try{ if(localStorage.getItem('ail-sidebar-collapsed')==='1') setCollapsed(true); }catch(e){}
+  btn.addEventListener('click', ()=>{ setCollapsed(!sb.classList.contains('collapsed')); });
+})();
+
+// ===== 全局 toast =====
+function toast(msg, type){
+  let wrap = document.querySelector('.toast-wrap');
+  if(!wrap){ wrap = document.createElement('div'); wrap.className='toast-wrap'; document.body.appendChild(wrap); }
+  const t = document.createElement('div');
+  t.className = 'toast' + (type ? ' ' + type : '');
+  t.textContent = msg;
+  wrap.appendChild(t);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add('show')));
+  setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(), 220); }, 2600);
+}
+
+async function load(){
+  const r = await fetch('/api/data');
+  DATA = await r.json();
+  fillMonths();
+  render();
+}
+
+// 初始化模型下拉框（从 /api/models 拉列表，选中默认模型）
+async function initModelSelect(){
+  const sel = document.getElementById('modelSelect');
+  if(!sel) return;
+  try{
+    const r = await fetch('/api/models');
+    const j = await r.json();
+    const models = j.models || [];
+    sel.innerHTML = models.map(m=>`<option value="${esc(m)}"${m===j.default?' selected':''}>${esc(m)}</option>`).join('');
+    // 记住上次选择
+    try{
+      const saved = localStorage.getItem('ail-model');
+      if(saved && models.includes(saved)) sel.value = saved;
+    }catch(e){}
+    sel.addEventListener('change', ()=>{
+      try{ localStorage.setItem('ail-model', sel.value); }catch(e){}
+    });
+  }catch(e){
+    sel.innerHTML = '<option>模型列表加载失败</option>';
+  }
+}
+initModelSelect();
+
+// 填充月份下拉（用数据里实际存在的月份）
+function fillMonths(){
+  const months = [...new Set(DATA.commits.map(c=>c.month||c.date.slice(0,7)))].sort().reverse();
+  const sel = document.getElementById('monthSelect');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">全部月份</option>' + months.map(m=>{
+    const [y,mo]=m.split('-');
+    return `<option value="${m}">${y} 年 ${parseInt(mo,10)} 月</option>`;
+  }).join('');
+  if(cur) sel.value = cur;
+}
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+function render(){
+  document.getElementById('repoName').textContent = DATA.repo;
+  document.getElementById('updatedAt').textContent = '更新于 ' + new Date(DATA.generated_at).toLocaleString('zh-CN');
+
+  // 统计
+  const authors = Object.keys(DATA.authors);
+  const totalAdd = DATA.commits.reduce((s,c)=>s+c.stat.add,0);
+  const totalDel = DATA.commits.reduce((s,c)=>s+c.stat.del,0);
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="n">${DATA.commit_count}</div><div class="l">全部提交</div></div>
+    <div class="stat"><div class="n">${authors.length}</div><div class="l">成员</div></div>
+    <div class="stat"><div class="n">${totalAdd}</div><div class="l">新增行</div></div>
+    <div class="stat"><div class="n">${totalDel}</div><div class="l">删除行</div></div>`;
+
+  // 导航徽标：显示当前提交总数
+  const b = document.getElementById('badge-commits');
+  if(b) b.textContent = DATA.commit_count;
+
+  // 成员
+  const byCommits = authors.slice().sort((a,b)=>DATA.authors[b].commits-DATA.authors[a].commits);
+  document.getElementById('members').innerHTML = byCommits.map(a=>{
+    const m = DATA.authors[a];
+    const mods = Object.keys(m.modules).slice(0,3).map(x=>`<span class="tag">${esc(x)}</span>`).join('');
+    return `<div class="member ${a===activeAuthor?'active':''}" data-a="${esc(a)}">
+      <div class="name">${esc(a)}</div>
+      <div class="meta">${m.commits} 提交 · ${m.files.length} 文件</div>
+      <div class="mods">${mods}</div>
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('.member').forEach(el=>{
+    el.onclick = ()=>{
+      activeAuthor = activeAuthor===el.dataset.a ? null : el.dataset.a;
+      renderCommits();
+      render();
+      openMember(el.dataset.a);
+    };
+  });
+
+  renderCommits();
+}
+
+function badge(subj){
+  const s = subj.toUpperCase();
+  if(/^\s*(FIX|修复)/.test(s)) return '<span class="badge fix">修复</span>';
+  if(/^\s*NEW/.test(s)) return '<span class="badge new">新增</span>';
+  if(/^\s*MODIFY/.test(s)) return '<span class="badge mod">修改</span>';
+  return '';
+}
+
+function renderCommits(){
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const dateFrom = document.getElementById('dateFrom').value;  // 'YYYY-MM-DD'
+  const dateTo = document.getElementById('dateTo').value;
+  let list = DATA.commits;
+  // 日期范围过滤（date 是 ISO，前 10 位是 YYYY-MM-DD）
+  if(dateFrom) list = list.filter(c=>c.date.slice(0,10) >= dateFrom);
+  if(dateTo) list = list.filter(c=>c.date.slice(0,10) <= dateTo);
+  // 搜索词优先：一旦输入搜索词，忽略成员过滤（否则点过成员后搜别人会搜不到）
+  if(q){
+    list = list.filter(c=>(c.subject+' '+c.author+' '+(c.ai_desc||'')+' '+c.files.map(f=>f.path).join(' ')).toLowerCase().includes(q));
+  } else if(activeAuthor){
+    list = list.filter(c=>c.author===activeAuthor);
+  }
+
+  const box = document.getElementById('commits');
+  if(!list.length){ box.innerHTML = '<div class="empty">没有匹配的提交</div>'; return; }
+
+  // 按月份分组（倒序：最新月份在前）
+  const groups = new Map();
+  for(const c of list){
+    const m = c.month || c.date.slice(0,7);
+    if(!groups.has(m)) groups.set(m, []);
+    groups.get(m).push(c);
+  }
+  const months = [...groups.keys()].sort().reverse();
+
+  const monthLabel = (m)=>{ const [y,mo]=m.split('-'); return `${y} 年 ${parseInt(mo,10)} 月`; };
+  const commitHtml = (c)=>{
+    const files = c.files.slice(0,5).map(f=>`<span class="f">${esc(f.path)}</span>`).join('');
+    const more = c.files.length>5 ? `<span class="more">… 等 ${c.files.length} 个文件</span>` : '';
+    const ai = c.ai_desc ? `<div class="ai">${esc(c.ai_desc)}</div>` : '';
+    return `<div class="commit" data-hash="${c.hash}" title="点击查看详情">
+      <div class="head">
+        ${badge(c.subject)}<span class="subj">${esc(c.subject)}</span>
+        <span class="author">${esc(c.author)}</span>
+        <span class="date">${new Date(c.date).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</span>
+        <span class="hash">${c.short}</span>
+      </div>
+      ${ai}
+      <div class="files">${files}${more}</div>
+    </div>`;
+  };
+
+  box.innerHTML = months.map(m=>{
+    const commits = groups.get(m);
+    return `<div class="month-group">
+      <h2 class="sec month-title">${monthLabel(m)}<span class="month-count">${commits.length} 条</span></h2>
+      ${commits.map(commitHtml).join('')}
+    </div>`;
+  }).join('');
+
+  // 提交卡片点击 -> 详情
+  box.querySelectorAll('.commit').forEach(el=>{
+    el.style.cursor='pointer';
+    el.onclick = ()=>openCommit(el.dataset.hash);
+  });
+}
+
+function closeOverlay(){
+  const o = document.getElementById('overlay');
+  if(o){ o.classList.remove('show'); setTimeout(()=>o.remove(), 220); }
+}
+
+// 右侧滑出抽屉（替代居中弹窗）
+function overlay(html){
+  closeOverlay();
+  const d = document.createElement('div');
+  d.id = 'overlay'; d.className = 'drawer-overlay';
+  d.innerHTML = `<aside class="drawer">
+    <div class="drawer-resizer" title="拖动调节宽度"></div>
+    <div class="drawer-head"><div class="drawer-title">${html._title||''}</div><button class="drawer-close">✕</button></div>
+    <div class="drawer-body">${html._body||''}</div>
+  </aside>`;
+  document.body.appendChild(d);
+  // 下一帧触发滑入动画
+  requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('show')));
+  d.addEventListener('click', e=>{ if(e.target===d) closeOverlay(); });
+  d.querySelector('.drawer-close').onclick = closeOverlay;
+  document.addEventListener('keydown', function esc(e){ if(e.key==='Escape'){ closeOverlay(); document.removeEventListener('keydown', esc);} });
+  // 左缘拖动调节宽度（320px ~ 92vw，宽度记入 localStorage）
+  (function(){
+    const drawer = d.querySelector('.drawer');
+    const rz = d.querySelector('.drawer-resizer');
+    let saved; try{ saved = parseInt(localStorage.getItem('ail-drawer-width'), 10); }catch(e){}
+    if(saved && saved >= 320){ drawer.style.setProperty('--drawer-w', saved+'px'); }
+    let dragging = false;
+    function applyW(w){
+      const vw = window.innerWidth;
+      const min = 320, max = Math.floor(vw * 0.92);
+      w = Math.max(min, Math.min(max, w));
+      drawer.style.setProperty('--drawer-w', w+'px');
+      try{ localStorage.setItem('ail-drawer-width', w); }catch(e){}
+    }
+    rz.addEventListener('mousedown', e=>{
+      e.preventDefault(); dragging = true; rz.classList.add('dragging');
+      document.body.style.userSelect = 'none';
+    });
+    document.addEventListener('mousemove', e=>{
+      if(!dragging) return;
+      applyW(window.innerWidth - e.clientX);
+    });
+    document.addEventListener('mouseup', ()=>{
+      if(!dragging) return;
+      dragging = false; rz.classList.remove('dragging');
+      document.body.style.userSelect = '';
+    });
+    // 触屏拖动
+    rz.addEventListener('touchstart', e=>{ dragging = true; rz.classList.add('dragging'); }, {passive:true});
+    document.addEventListener('touchmove', e=>{ if(dragging) applyW(window.innerWidth - e.touches[0].clientX); }, {passive:true});
+    document.addEventListener('touchend', ()=>{ if(dragging){ dragging=false; rz.classList.remove('dragging'); } });
+  })();
+  return d.querySelector('.drawer-body');
+}
+
+// 成员详情
+function openMember(name){
+  const m = DATA.authors[name];
+  const cs = DATA.commits.filter(c=>c.author===name);
+  const add = cs.reduce((s,c)=>s+c.stat.add,0);
+  const del = cs.reduce((s,c)=>s+c.stat.del,0);
+  const mods = Object.entries(m.modules).map(([k,v])=>`<div class="f"><span>${esc(k)}</span><span class="n">${v} 处改动</span></div>`).join('');
+  const commitsHtml = cs.slice(0,20).map(c=>`<div class="f commit-item" data-h="${c.hash}"><span>${esc(c.subject)}</span><span class="n">${c.short}</span></div>`).join('');
+  const bodyEl = overlay({
+    _title: esc(name),
+    _body: `
+    <div class="mini-stats">
+      <div class="mini-stat"><div class="n">${m.commits}</div><div class="l">本月提交</div></div>
+      <div class="mini-stat"><div class="n">${m.files.length}</div><div class="l">改动文件</div></div>
+      <div class="mini-stat"><div class="n">${add}</div><div class="l">新增行</div></div>
+      <div class="mini-stat"><div class="n">${del}</div><div class="l">删除行</div></div>
+    </div>
+    <h3>负责模块</h3>
+    <div class="filelist">${mods}</div>
+    <h3>本月提交（${cs.length}）</h3>
+    <div class="filelist">${commitsHtml}</div>`
+  });
+  // 提交条目点击 -> 单条详情
+  bodyEl.querySelectorAll('.commit-item').forEach(el=>{
+    el.style.cursor='pointer';
+    el.onclick = ()=>openCommit(el.dataset.h);
+  });
+}
+
+// 提交详情（含完整 diff）
+async function openCommit(hash){
+  const bodyEl = overlay({ _title: '加载中…', _body: '' });
+  const r = await fetch('/api/commit/' + hash);
+  const c = await r.json();
+  if(c.error){ closeOverlay(); return; }
+  const files = (c.files||[]).map(f=>{
+    const n = f.binary ? '二进制' : `+${f.add} −${f.del}`;
+    return `<div class="f"><span>${esc(f.path)}</span><span class="n">${n}</span></div>`;
+  }).join('');
+  const diffHtml = diffHighlight(c.diff || '');
+  const bodyHtml = gitBody(c.body);
+  // 更新标题与内容
+  const d = document.getElementById('overlay');
+  d.querySelector('.drawer-title').textContent = c.subject;
+  bodyEl.innerHTML = `
+    <div class="head" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+      <span class="author">${esc(c.author)}</span>
+      <span class="date">${new Date(c.date).toLocaleString('zh-CN')}</span>
+      <span class="hash">${c.hash}</span>
+    </div>
+    ${bodyHtml ? `<h3>Git 提交描述</h3><div class="gitbody">${bodyHtml}</div>` : ''}
+    <h3>AI 描述 <button class="mini-btn" id="redescBtn" title="用当前模型重新生成">🔄 重新生成</button></h3>
+    <div class="ai no-label" id="aiDescBox">${c.ai_desc ? esc(c.ai_desc) : '<span class="dim">暂无，点「重新生成」用当前模型生成</span>'}</div>
+    <h3>改动文件（${(c.files||[]).length}）</h3>
+    <div class="filelist">${files}</div>
+    <h3>代码改动</h3>
+    <div class="diffbox">${diffHtml}</div>`;
+  // 绑定重新生成按钮
+  const rb = document.getElementById('redescBtn');
+  if(rb){
+    rb.addEventListener('click', async ()=>{
+      const model = document.getElementById('modelSelect').value;
+      rb.disabled = true; rb.textContent = '生成中…';
+      const box = document.getElementById('aiDescBox');
+      box.innerHTML = '<span class="dim">正在用 ' + esc(model) + ' 重新生成…</span>';
+      try{
+        const rr = await fetch('/api/redescribe', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({hash: c.hash, model: model})
+        });
+        const j = await rr.json();
+        if(j.error){ box.innerHTML = '<span class="err">生成失败：' + esc(j.error) + '</span>'; toast('重新生成失败', 'error'); }
+        else { box.innerHTML = j.ai_desc ? esc(j.ai_desc) : '<span class="dim">（生成返回为空）</span>'; toast('已用 ' + model + ' 重新生成', 'success'); }
+      }catch(e){
+        box.innerHTML = '<span class="err">请求失败：' + esc(String(e)) + '</span>';
+        toast('请求失败：' + e, 'error');
+      }finally{
+        rb.disabled = false; rb.textContent = '🔄 重新生成';
+      }
+    });
+  }
+}
+
+// 把 git commit body（Project/Root cause/Solution/Test suggest/Change-Id）结构化展示
+function gitBody(body){
+  if(!body || !body.trim()) return '';
+  const lines = body.split('\n');
+  const out = [];
+  for(const line of lines){
+    const m = line.match(/^([A-Za-z][A-Za-z ]*):\s*(.*)$/);
+    if(m){
+      const key = m[1].trim();
+      const val = m[2];
+      out.push(`<div class="gline"><span class="gkey">${esc(key)}:</span> <span class="gval">${esc(val)}</span></div>`);
+    } else if(line.trim()){
+      out.push(`<div class="gline gcont">${esc(line)}</div>`);
+    } else {
+      out.push(`<div class="gline">&nbsp;</div>`);
+    }
+  }
+  return out.join('');
+}
+
+function diffHighlight(diff){
+  return esc(diff).split('\n').map(line=>{
+    if(line.startsWith('+') && !line.startsWith('+++')) return `<span class="add">${line}</span>`;
+    if(line.startsWith('-') && !line.startsWith('---')) return `<span class="del">${line}</span>`;
+    if(line.startsWith('@@')) return `<span class="hunk">${line}</span>`;
+    return line;
+  }).join('\n');
+}
+
+document.getElementById('search').addEventListener('input', ()=>{
+  // 用户主动搜索时，清掉成员过滤，避免"点过成员后搜不到别人"
+  activeAuthor = null;
+  render();
+});
+
+// 月份下拉：选中某月 -> 自动设置日期范围为该月首尾
+document.getElementById('monthSelect').addEventListener('change', (e)=>{
+  const m = e.target.value;
+  if(!m){ clearDateFilter(); return; }
+  const [y,mo] = m.split('-');
+  const lastDay = new Date(parseInt(y,10), parseInt(mo,10), 0).getDate();
+  document.getElementById('dateFrom').value = `${y}-${mo}-01`;
+  document.getElementById('dateTo').value = `${y}-${mo}-${String(lastDay).padStart(2,'0')}`;
+  renderCommits();
+});
+
+// 日期框手动改 -> 月份下拉归位（视为自定义范围）
+function onDateChange(){
+  document.getElementById('monthSelect').value = '';
+  renderCommits();
+}
+document.getElementById('dateFrom').addEventListener('change', onDateChange);
+document.getElementById('dateTo').addEventListener('change', onDateChange);
+
+// 清除日期筛选
+function clearDateFilter(){
+  document.getElementById('monthSelect').value = '';
+  document.getElementById('dateFrom').value = '';
+  document.getElementById('dateTo').value = '';
+  renderCommits();
+}
+document.getElementById('clearDate').addEventListener('click', clearDateFilter);
+
+document.getElementById('refreshBtn').addEventListener('click', async ()=>{
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true; btn.textContent = '刷新中…';
+  try{
+    const r = await fetch('/api/refresh');
+    DATA = await r.json();
+    fillMonths();
+    render();
+    // 显示远程拉取状态（有 _refresh_note 就用它，否则简单提示已刷新）
+    const note = DATA._refresh_note;
+    if(note && note.indexOf('跳过')===0){ toast(note, 'error'); }
+    else { toast(note || '看板数据已刷新', 'success'); }
+  }catch(e){
+    toast('刷新失败：' + e, 'error');
+  }finally{ btn.disabled = false; btn.textContent = '刷新'; }
+});
+
+load();
+</script>
+</div>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# 敏感配置（含内部网关 API Key）
+.config
+
+# 运行时生成的数据与缓存（体积大、且随 git 历史变化）
+data/
+__pycache__/
+*.pyc
+
+# 日志
+*.log
+
+# 打包产物
+*.tar.gz
+
+# 系统文件
+.DS_Store

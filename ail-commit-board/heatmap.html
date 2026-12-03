@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>模块热点 · 技术债地图</title>
+<style>
+:root{
+  --bg:#f8f9fb; --surface:#ffffff; --surface-2:#eef1f6;
+  --fg:#1a1d26; --fg-2:#5b6270; --fg-3:#8b93a3;
+  --line:#e5e7eb;
+  --accent:#3f5ce0; --accent-ink:#ffffff;
+  --accent-soft:#eef1ff; --accent-dark:#3348b8;
+  --good:#047857; --warn:#b45309; --crit:#dc2626;
+  --good-ink:#065f46; --warn-ink:#92400e; --crit-ink:#b91c1c;
+  --chip:#e9edf6;
+  --r-sm:6px; --r-md:10px; --r-lg:14px; --r-full:999px;
+  --fs-xs:11px; --fs-sm:12px; --fs-md:13px; --fs-lg:15px; --fs-xl:22px;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
+  --shadow-md:0 4px 12px rgba(16,24,40,.08);
+  --shadow-lg:0 12px 40px rgba(16,24,40,.14);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1117; --surface:#1a1d27; --surface-2:#262b38;
+    --fg:#e6e8ee; --fg-2:#aab2c0; --fg-3:#7c8494;
+    --line:#2a2e3d;
+    --accent:#6b8aff; --accent-ink:#0c1220;
+    --accent-soft:#222940; --accent-dark:#8aa2ff;
+    --good:#34d399; --warn:#fbbf24; --crit:#f87171;
+    --good-ink:#6ee7b7; --warn-ink:#fcd34d; --crit-ink:#fca5a5;
+    --chip:#2b3342;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.35);
+    --shadow-md:0 4px 12px rgba(0,0,0,.4);
+    --shadow-lg:0 12px 40px rgba(0,0,0,.55);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1117; --surface:#1a1d27; --surface-2:#262b38;
+  --fg:#e6e8ee; --fg-2:#aab2c0; --fg-3:#7c8494;
+  --line:#2a2e3d;
+  --accent:#6b8aff; --accent-ink:#0c1220;
+  --accent-soft:#222940; --accent-dark:#8aa2ff;
+  --good:#34d399; --warn:#fbbf24; --crit:#f87171;
+  --good-ink:#6ee7b7; --warn-ink:#fcd34d; --crit-ink:#fca5a5;
+  --chip:#2b3342;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.35);
+  --shadow-md:0 4px 12px rgba(0,0,0,.4);
+  --shadow-lg:0 12px 40px rgba(0,0,0,.55);
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:15px; line-height:1.55;
+}
+.sidebar{
+  position:fixed; left:0; top:0; bottom:0; width:220px; z-index:50;
+  background:var(--surface); border-right:1px solid var(--line);
+  display:flex; flex-direction:column; padding:20px 12px;
+}
+.sidebar .logo{display:flex; align-items:center; gap:10px; padding:0 8px 18px; border-bottom:1px solid var(--line); margin-bottom:12px}
+.sidebar .logo-icon{width:32px; height:32px; border-radius:var(--r-md); background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:800; flex-shrink:0}
+.sidebar .logo-title{font-weight:700; font-size:15px; white-space:nowrap; overflow:hidden}
+.sidebar .nav-group-title{font-size:var(--fs-xs); font-weight:600; color:var(--fg-3); text-transform:uppercase; letter-spacing:.5px; padding:14px 10px 6px}
+.sidebar .nav-item{display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:var(--r-md); cursor:pointer; color:var(--fg-2); font-size:14px; text-decoration:none; border-left:3px solid transparent; transition:background .15s,color .15s,border-color .15s}
+.sidebar .nav-item:hover{background:var(--surface-2); color:var(--fg)}
+.sidebar .nav-item.active{background:var(--accent-soft); color:var(--accent); border-left-color:var(--accent); font-weight:600}
+.sidebar .nav-icon{width:20px; text-align:center; font-size:16px; flex-shrink:0}
+.sidebar .nav-label{flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.sidebar .nav-badge{font-size:var(--fs-xs); font-weight:700; color:var(--accent); background:var(--accent-soft); border-radius:var(--r-full); padding:1px 7px; flex-shrink:0}
+/* 折叠：点 toggle 收成窄条只留图标 */
+.sidebar-toggle{position:absolute; right:-11px; top:26px; width:22px; height:22px; border-radius:50%; background:var(--surface); border:1px solid var(--line); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:var(--fs-xs); color:var(--fg-3); z-index:51; transition:color .15s,border-color .15s,transform .3s}
+.sidebar-toggle:hover{border-color:var(--accent); color:var(--accent)}
+.sidebar.collapsed .sidebar-toggle{transform:rotate(180deg)}
+.sidebar.collapsed{width:60px}
+.sidebar.collapsed .logo{padding:0 6px 14px}
+.sidebar.collapsed .logo-title,.sidebar.collapsed .nav-label,.sidebar.collapsed .nav-badge,.sidebar.collapsed .nav-group-title{display:none}
+.sidebar.collapsed .nav-item{justify-content:center; padding:10px 0}
+.main{margin-left:220px; padding:0 max(24px,env(safe-area-inset-right,0px)) 40px max(28px,env(safe-area-inset-left,0px)); transition:margin-left .2s}
+.sidebar.collapsed + .main{margin-left:60px}
+@media (max-width:720px){
+  .sidebar{position:static; width:auto; flex-direction:row; align-items:center; padding:12px; flex-wrap:wrap; border-right:none; border-bottom:1px solid var(--line)}
+  .sidebar .logo{border-bottom:none; margin-bottom:0; padding:0 12px 0 0}
+  .sidebar .nav-group-title{display:none}
+  .sidebar .nav-item{border-left:none; border-bottom:3px solid transparent; padding:8px 10px}
+  .sidebar .nav-item.active{border-bottom-color:var(--accent); border-left-color:transparent}
+  .sidebar .nav-badge{display:none}
+  .sidebar-toggle{display:none}
+  .main{margin-left:0; padding:16px}
+}
+.wrap{max-width:1120px;margin:0 auto;padding-block:28px 0}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:22px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+h1{font-size:var(--fs-xl);margin:0;font-weight:700;letter-spacing:.2px}
+.sub{color:var(--fg-3);font-size:var(--fs-sm);margin-top:3px}
+a.back{font-size:var(--fs-md);color:var(--accent);text-decoration:none}
+.actions{display:flex;gap:8px;align-items:center}
+
+/* 概览统计 */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:12px 16px;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s}
+.stat:hover{transform:translateY(-1px);box-shadow:var(--shadow-md)}
+.stat .n{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--fg)}
+.stat .l{color:var(--fg-2);font-size:12px;margin-top:2px}
+
+/* 排序方式切换 */
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tab{
+  font:inherit;font-size:13px;padding:7px 14px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--line);background:var(--surface);color:var(--fg-2);
+}
+.tab.active{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600}
+
+/* 热度列表 */
+.list{display:flex;flex-direction:column;gap:8px}
+.row{
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;
+  padding:12px 16px;cursor:pointer;transition:border-color .15s;
+}
+.row:hover{border-color:var(--accent)}
+.row .top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.row .path{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:13px;font-weight:600;word-break:break-all;flex:1;min-width:0;
+}
+.row .num{font-variant-numeric:tabular-nums;font-size:13px;color:var(--fg-2);white-space:nowrap}
+.row .fixbadge{font-size:11px;padding:1px 8px;border-radius:20px;background:rgba(201,58,58,.12);color:var(--crit);font-weight:700;white-space:nowrap}
+.heatbar{height:10px;border-radius:5px;background:var(--surface-2);margin-top:8px;overflow:hidden}
+.heatbar i{display:block;height:100%;border-radius:5px}
+.row .meta{font-size:12px;color:var(--fg-3);margin-top:6px}
+
+.empty{color:var(--fg-3);text-align:center;padding:40px 0}
+
+/* 详情抽屉（右侧滑出） */
+.drawer-overlay{position:fixed; inset:0; background:rgba(10,12,18,.5); z-index:60; opacity:0; transition:opacity .2s}
+.drawer-overlay.show{opacity:1}
+.drawer{position:fixed; top:0; right:0; bottom:0; width:var(--drawer-w,min(560px,92vw)); max-width:92vw; background:var(--surface); border-left:1px solid var(--line); z-index:61; box-shadow:var(--shadow-lg); transform:translateX(100%); transition:transform .25s cubic-bezier(.4,0,.2,1); display:flex; flex-direction:column}
+.drawer-overlay.show .drawer{transform:translateX(0)}
+.drawer-resizer{position:absolute; top:0; left:0; bottom:0; width:8px; margin-left:-5px; cursor:ew-resize; z-index:62; touch-action:none}
+.drawer-resizer::after{content:''; position:absolute; top:50%; left:3px; transform:translateY(-50%); width:3px; height:44px; border-radius:2px; background:var(--fg-3); opacity:.55; transition:opacity .15s,background .15s}
+.drawer-resizer:hover::after,.drawer-resizer.dragging::after{background:var(--accent); opacity:1}
+.drawer-head{display:flex; align-items:center; gap:12px; padding:16px 20px; border-bottom:1px solid var(--line); flex-shrink:0}
+.drawer-title{font-size:var(--fs-lg); font-weight:700; flex:1; line-height:1.35; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.drawer-close{font-size:var(--fs-md); padding:5px 12px; border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface); color:var(--fg-2); cursor:pointer; transition:border-color .15s,color .15s; flex-shrink:0}
+.drawer-close:hover{color:var(--fg); border-color:var(--fg-3)}
+.drawer-body{flex:1; overflow-y:auto; padding:20px 22px}
+.drawer-body h3{font-size:13px;color:var(--fg-2);font-weight:700;margin:16px 0 8px;text-transform:uppercase;letter-spacing:.5px}
+.mini-stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.mini-stat{background:var(--surface-2);border-radius:8px;padding:8px 14px}
+.mini-stat .n{font-weight:700;font-variant-numeric:tabular-nums}
+.mini-stat .l{font-size:11px;color:var(--fg-3)}
+.ai{background:var(--surface-2);border-radius:8px;padding:12px 14px;font-size:13.5px;color:var(--fg);white-space:pre-wrap;line-height:1.7}
+.ai::before{content:"AI 解读";display:block;font-size:11px;color:var(--fg-3);letter-spacing:.4px;margin-bottom:4px}
+.ai.pending{color:var(--fg-3)}
+.recent{font-size:12.5px;color:var(--fg-2)}
+.rline{padding:4px 0;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace}
+.rline:last-child{border-bottom:none}
+/* 技术债深挖 */
+.chip-inline{display:inline-block;font-size:11px;padding:2px 9px;border-radius:20px;background:var(--chip);color:var(--fg-2);margin:2px 4px 2px 0}
+.rc-list{display:flex;flex-direction:column;gap:6px}
+.rc{background:var(--surface-2);border-radius:8px;padding:9px 12px}
+.rc-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rc-name{font-weight:600;font-size:13px;flex:1;min-width:0}
+.rc-count{font-size:12px;color:var(--fg-2);font-variant-numeric:tabular-nums}
+.rc-treat{font-size:11px;padding:1px 8px;border-radius:20px;background:rgba(4,120,87,.12);color:var(--good)}
+.rc-treat.bad{background:rgba(220,38,38,.12);color:var(--crit)}
+.rc-note{font-size:12.5px;color:var(--fg-2);margin-top:4px}
+.why{margin:0;padding-left:18px}
+.why li{font-size:13.5px;margin:6px 0;color:var(--fg)}
+.sug{margin:0;padding-left:0;list-style:none}
+.sug li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:6px 0}
+.sug .prio{flex-shrink:0;font-size:11px;font-weight:700;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:1px 7px;margin-top:2px}
+.debt-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px}
+.gen{font-size:11px;color:var(--fg-3)}
+.regen{font:inherit;font-size:12px;padding:5px 12px;border-radius:8px;border:1px solid var(--accent);color:var(--accent);background:none;cursor:pointer}
+.regen:hover{background:var(--accent-soft)}
+.tl{margin-top:4px}
+.tl-item{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:6px;cursor:pointer;transition:border-color .15s}
+.tl-item:hover{border-color:var(--accent)}
+.tl-head{display:flex;gap:8px;align-items:baseline}
+.tl-date{font-size:11px;color:var(--fg-3);font-variant-numeric:tabular-nums;flex-shrink:0}
+.tl-sub{font-size:12.5px;flex:1}
+.tl-author{font-size:11px;color:var(--fg-3);margin-top:2px}
+.diff{margin:8px 0 2px;padding:10px 12px;background:var(--surface-2);border-radius:8px;font-size:11.5px;line-height:1.5;overflow-x:auto;white-space:pre;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--fg-2)}
+@media (max-width:560px){ .drawer-body{padding:16px} }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <button class="sidebar-toggle" id="sidebarToggle" title="折叠/展开侧边栏">‹</button>
+  <div class="logo">
+    <div class="logo-icon">AI</div>
+    <div class="logo-title">团队代码提交看板</div>
+  </div>
+  <div class="nav-group-title">看板</div>
+  <a class="nav-item" href="/"><span class="nav-icon">📋</span><span class="nav-label">提交看板</span></a>
+  <a class="nav-item active" href="/heatmap"><span class="nav-icon">🔥</span><span class="nav-label">热点地图</span><span class="nav-badge" id="badge-files"></span></a>
+  <a class="nav-item" href="/archaeology"><span class="nav-icon">🏺</span><span class="nav-label">代码考古</span></a>
+  <a class="nav-item" href="/summary"><span class="nav-icon">📊</span><span class="nav-label">周期总结</span></a>
+</aside>
+<div class="main">
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>模块热点 · 技术债地图</h1>
+      <div class="sub" id="repoName">—</div>
+    </div>
+    <div class="actions">
+      <a class="back" href="/">← 返回提交看板</a>
+    </div>
+  </header>
+
+  <section class="stats" id="stats"></section>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-sort="debt">按反复出问题</button>
+    <button class="tab" data-sort="commits">按改动次数</button>
+    <button class="tab" data-sort="fix">按 fix 占比</button>
+    <button class="tab" data-sort="lines">按增删行</button>
+  </div>
+
+  <section class="list" id="list"></section>
+</div>
+
+<script>
+let DATA = null;
+let sortMode = 'debt';
+
+// 主题：与主看板共享 localStorage 键 ail-theme
+let theme = (()=>{ try{ return localStorage.getItem('ail-theme')||''; }catch(e){ return ''; } })();
+function applyTheme(){
+  if(theme === 'dark') document.documentElement.setAttribute('data-theme','dark');
+  else if(theme === 'light') document.documentElement.setAttribute('data-theme','light');
+  else document.documentElement.removeAttribute('data-theme');
+}
+applyTheme();
+
+// ===== 侧边栏折叠（记住状态） =====
+(function(){
+  const sb = document.querySelector('.sidebar');
+  const btn = document.getElementById('sidebarToggle');
+  if(!sb || !btn) return;
+  function setCollapsed(v){
+    sb.classList.toggle('collapsed', v);
+    btn.textContent = v ? '›' : '‹';
+    try{ localStorage.setItem('ail-sidebar-collapsed', v?'1':'0'); }catch(e){}
+  }
+  try{ if(localStorage.getItem('ail-sidebar-collapsed')==='1') setCollapsed(true); }catch(e){}
+  btn.addEventListener('click', ()=>{ setCollapsed(!sb.classList.contains('collapsed')); });
+})();
+
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+// 颜色：低热→蓝，高热→红（亮度固定偏高，保证文字对比）
+function heatColor(t){
+  t = Math.max(0, Math.min(1, t));
+  const hue = 220 - 220 * t;
+  return `hsl(${hue}, 70%, 55%)`;
+}
+
+async function load(){
+  const r = await fetch('/api/files');
+  DATA = await r.json();
+  render();
+}
+
+function render(){
+  if(!DATA.files.length){
+    document.getElementById('list').innerHTML = '<div class="empty">暂无数据，先运行 python3 scan_files.py</div>';
+    return;
+  }
+  document.getElementById('repoName').textContent = DATA.repo;
+
+  const fs = DATA.files;
+  const maxCommits = Math.max(...fs.map(f=>f.commits));
+  const maxFix = Math.max(...fs.map(f=>f.fix/f.commits));
+  const maxLines = Math.max(...fs.map(f=>f.add+f.del));
+
+  // 概览统计
+  const totalCommits = fs.reduce((s,f)=>s+f.commits,0);
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="n">${DATA.file_count}</div><div class="l">涉及文件</div></div>
+    <div class="stat"><div class="n">${totalCommits}</div><div class="l">累计改动次数</div></div>
+    <div class="stat"><div class="n">${maxCommits}</div><div class="l">最热文件改动</div></div>`;
+
+  // 导航徽标：涉及文件数
+  const b = document.getElementById('badge-files');
+  if(b) b.textContent = DATA.file_count;
+
+  // 排序
+  let list = fs.slice();
+  let maxForBar, barFn, numFn;
+  if(sortMode === 'debt'){
+    list = list.filter(f=>f.debt && f.debt.fix>=2).sort((a,b)=>b.debt.score-a.debt.score);
+    maxForBar = list.length ? list[0].debt.score : 1;
+    barFn = f=>f.debt.score; numFn = f=>f.debt.fix+' 次 fix';
+  } else if(sortMode === 'fix'){
+    list = list.filter(f=>f.commits>=3).sort((a,b)=>(b.fix/b.commits)-(a.fix/a.commits));
+    maxForBar = maxFix; barFn = f=>f.fix/f.commits; numFn = f=>(f.fix/f.commits*100).toFixed(0)+'%';
+  } else if(sortMode === 'lines'){
+    list.sort((a,b)=>(b.add+b.del)-(a.add+a.del));
+    maxForBar = maxLines; barFn = f=>(f.add+f.del); numFn = f=>'+'+f.add+' −'+f.del;
+  } else {
+    list.sort((a,b)=>b.commits-a.commits);
+    maxForBar = maxCommits; barFn = f=>f.commits; numFn = f=>f.commits+' 次';
+  }
+  list = list.slice(0,150);
+
+  const listEl = document.getElementById('list');
+  if(!list.length){
+    listEl.innerHTML = '<div class="empty">暂无数据。若为「按反复出问题」视图，先运行 python3 scan_files.py 重新生成数据</div>';
+    return;
+  }
+  listEl.innerHTML = list.map(f=>{
+    const t = maxForBar > 0 ? barFn(f)/maxForBar : 0;
+    const color = heatColor(sortMode==='fix' ? (f.fix/f.commits) : t);
+    const ratio = f.commits ? (f.fix/f.commits*100).toFixed(0) : '0';
+    const width = Math.max(2, t*100);
+    const fb = f.debt || {};
+    const badge = (sortMode==='debt' && fb.fix>0)
+      ? `<span class="fixbadge">🔥 ${fb.span_months} 月反复 · ${fb.fix_authors} 人${fb.relapse>0 ? ` · 疑似治标 ${fb.relapse} 次` : ''}</span>`
+      : `<span class="fixbadge">fix ${ratio}%</span>`;
+    const scoreTxt = (sortMode==='debt' && fb.fix>0)
+      ? `<span class="num" style="color:var(--warn);font-weight:700">复燃 ${fb.score.toFixed(0)}</span>` : '';
+    return `<div class="row" data-path="${esc(f.path)}" title="点击看技术债深挖">
+      <div class="top">
+        <span class="path">${esc(f.path)}</span>
+        ${scoreTxt}
+        <span class="num">${numFn(f)}</span>
+        ${badge}
+      </div>
+      <div class="heatbar"><i style="width:${width}%;background:${color}"></i></div>
+      <div class="meta">${f.authors_count} 人改动 · ${f.first} ~ ${f.last} · 增${f.add}删${f.del}</div>
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('.row').forEach(el=>{
+    el.onclick = ()=>openDetail(el.dataset.path);
+  });
+}
+
+// 排序 tab 切换
+document.getElementById('tabs').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.tab');
+  if(!btn) return;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  sortMode = btn.dataset.sort;
+  render();
+});
+
+function closeOverlay(){
+  const o=document.getElementById('overlay');
+  if(o){ o.classList.remove('show'); setTimeout(()=>o.remove(), 220); }
+}
+// 右侧滑出抽屉（替代居中弹窗）
+function overlay(html){
+  closeOverlay();
+  const d=document.createElement('div'); d.id='overlay'; d.className='drawer-overlay';
+  d.innerHTML=`<aside class="drawer">
+    <div class="drawer-resizer" title="拖动调节宽度"></div>
+    <div class="drawer-head"><div class="drawer-title">${html._title||''}</div><button class="drawer-close">✕</button></div>
+    <div class="drawer-body">${html._body||''}</div>
+  </aside>`;
+  document.body.appendChild(d);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('show')));
+  d.addEventListener('click',e=>{ if(e.target===d) closeOverlay(); });
+  d.querySelector('.drawer-close').onclick=closeOverlay;
+  document.addEventListener('keydown',function esc(e){ if(e.key==='Escape'){ closeOverlay(); document.removeEventListener('keydown',esc);} });
+  // 左缘拖动调节宽度（320px ~ 92vw，宽度记入 localStorage）
+  (function(){
+    const drawer=d.querySelector('.drawer'), rz=d.querySelector('.drawer-resizer');
+    let saved; try{ saved=parseInt(localStorage.getItem('ail-drawer-width'),10); }catch(e){}
+    if(saved && saved>=320){ drawer.style.setProperty('--drawer-w', saved+'px'); }
+    let dragging=false;
+    function applyW(w){
+      const vw=window.innerWidth, min=320, max=Math.floor(vw*0.92);
+      w=Math.max(min, Math.min(max, w));
+      drawer.style.setProperty('--drawer-w', w+'px');
+      try{ localStorage.setItem('ail-drawer-width', w); }catch(e){}
+    }
+    rz.addEventListener('mousedown', e=>{ e.preventDefault(); dragging=true; rz.classList.add('dragging'); document.body.style.userSelect='none'; });
+    document.addEventListener('mousemove', e=>{ if(dragging) applyW(window.innerWidth - e.clientX); });
+    document.addEventListener('mouseup', ()=>{ if(dragging){ dragging=false; rz.classList.remove('dragging'); document.body.style.userSelect=''; } });
+    rz.addEventListener('touchstart', e=>{ dragging=true; rz.classList.add('dragging'); }, {passive:true});
+    document.addEventListener('touchmove', e=>{ if(dragging) applyW(window.innerWidth - e.touches[0].clientX); }, {passive:true});
+    document.addEventListener('touchend', ()=>{ if(dragging){ dragging=false; rz.classList.remove('dragging'); } });
+  })();
+  return d.querySelector('.drawer-body');
+}
+
+async function openDetail(path){
+  const f = DATA && DATA.files ? DATA.files.find(x=>x.path===path) : null;
+  const hasFix = f && f.debt && f.debt.fix > 0;
+  overlay({ _title: esc(path), _body: `
+    <div class="mini-stats"><div class="mini-stat"><div class="n">…</div><div class="l">加载中</div></div></div>
+    <div class="ai pending">${hasFix ? 'AI 正在深挖这个文件反复出问题的技术债…' : 'AI 正在解读这个文件的技术债情况…'}</div>` });
+  if(hasFix){ openDebtDetail(path); return; }
+  openHeatDetail(path);
+}
+
+// 深挖：/api/debt 结构化技术债诊断
+async function openDebtDetail(path){
+  try{
+    const r = await fetch('/api/debt/' + encodeURIComponent(path));
+    const d = await r.json();
+    if(d.error && d.error !== 'ai_failed'){ closeOverlay(); return; }
+    renderDebt(path, d);
+  }catch(e){
+    overlay({ _title: esc(path), _body: `
+      <div class="ai pending">深挖加载失败：${esc(String(e))}</div>` });
+  }
+}
+
+function sevStyle(sev){
+  if(sev==='高') return 'background:rgba(220,38,38,.12);color:var(--crit)';
+  if(sev==='中') return 'background:rgba(180,83,9,.12);color:var(--warn)';
+  return 'background:rgba(4,120,87,.12);color:var(--good)';
+}
+
+function renderDebt(path, d){
+  const f = DATA && DATA.files ? DATA.files.find(x=>x.path===path) : null;
+  const fb = f ? f.debt : null;
+  const fl = d.fix_history || [];
+  const r = d.report;
+  let body = '';
+  if(fb){
+    body += `<div class="mini-stats">
+      <div class="mini-stat"><div class="n">${fb.fix}</div><div class="l">fix 次数</div></div>
+      <div class="mini-stat"><div class="n">${fb.span_months} 月</div><div class="l">反复跨度</div></div>
+      <div class="mini-stat"><div class="n">${fb.fix_authors}</div><div class="l">轮番修人</div></div>
+      <div class="mini-stat"><div class="n">${fb.relapse}</div><div class="l">疑似治标</div></div>
+      <div class="mini-stat"><div class="n" style="color:var(--warn)">${fb.score.toFixed(0)}</div><div class="l">复燃指数</div></div>
+    </div>`;
+  }
+  if(!r){
+    body += `<div class="ai pending">${esc(d.hint || 'AI 报告生成失败（网关限流或未配置），点下方「生成报告」再试。')}</div>`;
+  } else {
+    body += `<div class="ai" style="padding:0;background:none">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span style="${sevStyle(r.severity)};padding:2px 10px;border-radius:20px;font-weight:700;font-size:12px">${esc(r.severity||'—')}风险</span>
+        <span style="font-weight:700;flex:1">${esc(r.verdict)}</span>
+      </div>
+      ${r.debt_types && r.debt_types.length ? `<div style="margin-top:8px">${r.debt_types.map(t=>`<span class="chip-inline">${esc(t)}</span>`).join('')}</div>` : ''}
+    </div>`;
+    if(r.root_causes && r.root_causes.length){
+      body += `<h3>根因聚类</h3><div class="rc-list">` +
+        r.root_causes.map(rc=>`<div class="rc">
+          <div class="rc-top"><span class="rc-name">${esc(rc.name)}</span>
+            <span class="rc-count">${rc.count ? rc.count+' 次' : ''}</span>
+            <span class="rc-treat ${rc.treat==='治标'?'bad':''}">${esc(rc.treat)}</span></div>
+          ${rc.note ? `<div class="rc-note">${esc(rc.note)}</div>` : ''}
+        </div>`).join('') + `</div>`;
+    }
+    if(r.reasons && r.reasons.length){
+      body += `<h3>为什么反复出问题</h3><ul class="why">` + r.reasons.map(x=>`<li>${esc(x)}</li>`).join('') + `</ul>`;
+    }
+    if(r.suggestions && r.suggestions.length){
+      body += `<h3>还债建议</h3><ol class="sug">` + r.suggestions.map((x,i)=>`<li><span class="prio">P${i+1}</span>${esc(x)}</li>`).join('') + `</ol>`;
+    }
+  }
+  body += `<div class="debt-foot">
+    ${d.cached ? `<span class="gen">缓存于 ${esc((d.generated_at||'').replace('T',' ').slice(0,16))}</span>` : ''}
+    <button class="regen" id="regenBtn">${r ? '重新生成' : '生成报告'}</button>
+  </div>`;
+  body += `<h3>fix 时间线（${fl.length} 次，点开看 diff）</h3><div class="tl">` +
+    fl.map(it=>`<div class="tl-item" data-h="${esc(it.h)}">
+      <div class="tl-head"><span class="tl-date">${esc(it.d)}</span><span class="tl-sub">${esc(it.s)}</span></div>
+      <div class="tl-author">${esc(it.a)}</div>
+      <div class="tl-diff" style="display:none"></div>
+    </div>`).join('') + `</div>`;
+  const bodyEl = overlay({ _title: esc(path), _body: body });
+  const btn = bodyEl.querySelector('#regenBtn');
+  if(btn) btn.onclick = ()=>regenDebt(path);
+  bodyEl.querySelectorAll('.tl-item').forEach(el=>{ el.onclick = ()=>toggleDiff(el); });
+}
+
+async function toggleDiff(el){
+  const box = el.querySelector('.tl-diff');
+  if(!box) return;
+  if(box.style.display === 'none'){
+    box.style.display = 'block';
+    if(!box.dataset.loaded){
+      box.innerHTML = '<div class="ai pending">加载 diff…</div>';
+      try{
+        const r = await fetch('/api/commit/' + el.dataset.h);
+        const d = await r.json();
+        if(d.error){ box.innerHTML = '<div class="ai pending">未找到该提交</div>'; return; }
+        let diff = d.diff || '';
+        if(diff.length > 8000) diff = diff.slice(0,8000) + '\n...[diff 过长，已截断]';
+        box.innerHTML = `<pre class="diff">${esc(diff)}</pre>`;
+      }catch(e){
+        box.innerHTML = '<div class="ai pending">加载失败</div>';
+      }
+      box.dataset.loaded = '1';
+    }
+  } else {
+    box.style.display = 'none';
+  }
+}
+
+async function regenDebt(path){
+  const bodyEl = document.querySelector('.drawer-body');
+  if(bodyEl) bodyEl.innerHTML = '<div class="ai pending">AI 正在重新生成技术债诊断…（约 10~30 秒，取决于网关）</div>';
+  try{
+    const r = await fetch('/api/debt/' + encodeURIComponent(path) + '?refresh=1');
+    const d = await r.json();
+    renderDebt(path, d);
+  }catch(e){
+    if(bodyEl) bodyEl.innerHTML = `<div class="ai pending">重新生成失败：${esc(String(e))}</div>`;
+  }
+}
+
+// 浅解读兜底：/api/heat 三段式（无 fix 记录的文件走这里）
+async function openHeatDetail(path){
+  try{
+    const r = await fetch('/api/heat/' + encodeURIComponent(path));
+    const d = await r.json();
+    if(d.error){ closeOverlay(); return; }
+    const s = d.stat, ratio = s.commits ? (s.fix/s.commits*100).toFixed(0) : '0';
+    overlay({ _title: esc(path), _body: `
+      <div class="mini-stats">
+        <div class="mini-stat"><div class="n">${s.commits}</div><div class="l">改动次数</div></div>
+        <div class="mini-stat"><div class="n">${ratio}%</div><div class="l">fix 占比</div></div>
+        <div class="mini-stat"><div class="n">+${s.add} −${s.del}</div><div class="l">增删行</div></div>
+        <div class="mini-stat"><div class="n">${s.authors_count}</div><div class="l">涉及人</div></div>
+        <div class="mini-stat"><div class="n">${s.first} ~ ${s.last}</div><div class="l">时间跨度</div></div>
+      </div>
+      ${d.ai ? `<div class="ai">${esc(d.ai)}</div>` : `<div class="ai pending">暂无 AI 解读（可能网关未配置或调用失败）</div>`}
+      ${d.recent && d.recent.length ? `<h3>最近提交</h3><div class="recent">${d.recent.map(c=>`<div class="rline">${esc(c)}</div>`).join('')}</div>` : ''}
+      <div class="sub" style="margin-top:14px">涉及作者：${esc(s.authors.join('、'))}</div>` });
+  }catch(e){
+    overlay({ _title: esc(path), _body: `
+      <div class="ai pending">加载失败：${esc(String(e))}</div>` });
+  }
+}
+
+load();
+</script>
+</div>
+</body>
+</html>

@@ -1,0 +1,22 @@
+[gateway]
+base_url = https://llm-gateway.internal.example.com/v1/chat/completions
+api_key =
+model = deepseek-v4-pro
+# 主模型被限流(429)/失败时，依次换这些模型试（同网关，逗号分隔）
+fallback_models = kimi-k3.1-pro,glm-5.3-flash,qwen3.8-max
+
+# Qoder 账户额度（主网关不可用时自动切换到这个通道）
+# PAT 获取：Qoder 网页 https://qoder.com/account/integrations -> 创建 Personal Access Token
+[gateway.qoder]
+base_url = https://openapi.qoder.sh/api/v1/chat/completions
+api_key =
+model = auto
+
+# Gerrit 远程拉取（「刷新」按钮会先 git fetch 这里）
+[gerrit]
+# 远程地址（与代码仓库 git remote -v 里的 origin 一致）
+url = https://gerrit.internal.example.com/a/app/CarLauncher
+# Gerrit 账号
+username = your.username
+# Gerrit HTTP 密码（Gerrit 网页 Settings -> HTTP Password 生成的那个，不是登录密码）
+password =

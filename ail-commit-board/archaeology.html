@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>代码考古</title>
+<style>
+:root{
+  --bg:#f8f9fb; --surface:#ffffff; --surface-2:#eef1f6;
+  --fg:#1a1d26; --fg-2:#5b6270; --fg-3:#8b93a3;
+  --line:#e5e7eb;
+  --accent:#3f5ce0; --accent-ink:#ffffff;
+  --accent-soft:#eef1ff; --accent-dark:#3348b8;
+  --good:#047857; --warn:#b45309; --crit:#dc2626;
+  --good-ink:#065f46; --warn-ink:#92400e; --crit-ink:#b91c1c;
+  --chip:#e9edf6;
+  --r-sm:6px; --r-md:10px; --r-lg:14px; --r-full:999px;
+  --fs-xs:11px; --fs-sm:12px; --fs-md:13px; --fs-lg:15px; --fs-xl:22px;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
+  --shadow-md:0 4px 12px rgba(16,24,40,.08);
+  --shadow-lg:0 12px 40px rgba(16,24,40,.14);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1117; --surface:#1a1d27; --surface-2:#262b38;
+    --fg:#e6e8ee; --fg-2:#aab2c0; --fg-3:#7c8494;
+    --line:#2a2e3d;
+    --accent:#6b8aff; --accent-ink:#0c1220;
+    --accent-soft:#222940; --accent-dark:#8aa2ff;
+    --good:#34d399; --warn:#fbbf24; --crit:#f87171;
+    --good-ink:#6ee7b7; --warn-ink:#fcd34d; --crit-ink:#fca5a5;
+    --chip:#2b3342;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.35);
+    --shadow-md:0 4px 12px rgba(0,0,0,.4);
+    --shadow-lg:0 12px 40px rgba(0,0,0,.55);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1117; --surface:#1a1d27; --surface-2:#262b38;
+  --fg:#e6e8ee; --fg-2:#aab2c0; --fg-3:#7c8494;
+  --line:#2a2e3d;
+  --accent:#6b8aff; --accent-ink:#0c1220;
+  --accent-soft:#222940; --accent-dark:#8aa2ff;
+  --good:#34d399; --warn:#fbbf24; --crit:#f87171;
+  --good-ink:#6ee7b7; --warn-ink:#fcd34d; --crit-ink:#fca5a5;
+  --chip:#2b3342;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.35);
+  --shadow-md:0 4px 12px rgba(0,0,0,.4);
+  --shadow-lg:0 12px 40px rgba(0,0,0,.55);
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:15px; line-height:1.55;
+}
+.sidebar{
+  position:fixed; left:0; top:0; bottom:0; width:220px; z-index:50;
+  background:var(--surface); border-right:1px solid var(--line);
+  display:flex; flex-direction:column; padding:20px 12px;
+}
+.sidebar .logo{display:flex; align-items:center; gap:10px; padding:0 8px 18px; border-bottom:1px solid var(--line); margin-bottom:12px}
+.sidebar .logo-icon{width:32px; height:32px; border-radius:var(--r-md); background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:800; flex-shrink:0}
+.sidebar .logo-title{font-weight:700; font-size:15px; white-space:nowrap; overflow:hidden}
+.sidebar .nav-group-title{font-size:var(--fs-xs); font-weight:600; color:var(--fg-3); text-transform:uppercase; letter-spacing:.5px; padding:14px 10px 6px}
+.sidebar .nav-item{display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:var(--r-md); cursor:pointer; color:var(--fg-2); font-size:14px; text-decoration:none; border-left:3px solid transparent; transition:background .15s,color .15s,border-color .15s}
+.sidebar .nav-item:hover{background:var(--surface-2); color:var(--fg)}
+.sidebar .nav-item.active{background:var(--accent-soft); color:var(--accent); border-left-color:var(--accent); font-weight:600}
+.sidebar .nav-icon{width:20px; text-align:center; font-size:16px; flex-shrink:0}
+.sidebar .nav-label{flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.sidebar .nav-badge{font-size:var(--fs-xs); font-weight:700; color:var(--accent); background:var(--accent-soft); border-radius:var(--r-full); padding:1px 7px; flex-shrink:0}
+/* 折叠：点 toggle 收成窄条只留图标 */
+.sidebar-toggle{position:absolute; right:-11px; top:26px; width:22px; height:22px; border-radius:50%; background:var(--surface); border:1px solid var(--line); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:var(--fs-xs); color:var(--fg-3); z-index:51; transition:color .15s,border-color .15s,transform .3s}
+.sidebar-toggle:hover{border-color:var(--accent); color:var(--accent)}
+.sidebar.collapsed .sidebar-toggle{transform:rotate(180deg)}
+.sidebar.collapsed{width:60px}
+.sidebar.collapsed .logo{padding:0 6px 14px}
+.sidebar.collapsed .logo-title,.sidebar.collapsed .nav-label,.sidebar.collapsed .nav-badge,.sidebar.collapsed .nav-group-title{display:none}
+.sidebar.collapsed .nav-item{justify-content:center; padding:10px 0}
+.main{margin-left:220px; padding:0 max(24px,env(safe-area-inset-right,0px)) 40px max(28px,env(safe-area-inset-left,0px)); transition:margin-left .2s}
+.sidebar.collapsed + .main{margin-left:60px}
+@media (max-width:720px){
+  .sidebar{position:static; width:auto; flex-direction:row; align-items:center; padding:12px; flex-wrap:wrap; border-right:none; border-bottom:1px solid var(--line)}
+  .sidebar .logo{border-bottom:none; margin-bottom:0; padding:0 12px 0 0}
+  .sidebar .nav-group-title{display:none}
+  .sidebar .nav-item{border-left:none; border-bottom:3px solid transparent; padding:8px 10px}
+  .sidebar .nav-item.active{border-bottom-color:var(--accent); border-left-color:transparent}
+  .sidebar .nav-badge{display:none}
+  .sidebar-toggle{display:none}
+  .main{margin-left:0; padding:16px}
+}
+.wrap{max-width:900px;margin:0 auto;padding-block:28px 0}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:22px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+h1{font-size:var(--fs-xl);margin:0;font-weight:700;letter-spacing:.2px}
+.sub{color:var(--fg-3);font-size:var(--fs-sm);margin-top:3px}
+a.back{font-size:var(--fs-md);color:var(--accent);text-decoration:none}
+
+/* 搜索框 */
+.searchbox{display:flex;gap:8px;margin-bottom:20px}
+.searchbox input{
+  font:inherit;font-size:14px;padding:10px 14px;border-radius:8px;flex:1;
+  border:1px solid var(--line);background:var(--surface);color:var(--fg);
+}
+.searchbox input:focus{outline:none;border-color:var(--accent)}
+button{
+  font:inherit;font-size:14px;padding:10px 18px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--line);background:var(--surface);color:var(--fg);
+}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.hint{font-size:12px;color:var(--fg-3);margin:-12px 0 20px}
+
+/* 故事卡片 */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px}
+.card h3{font-size:13px;color:var(--fg-2);font-weight:700;margin:0 0 10px;text-transform:uppercase;letter-spacing:.5px}
+.story{font-size:14.5px;line-height:1.75;white-space:pre-wrap;color:var(--fg)}
+.story.pending{color:var(--fg-3)}
+.pathlabel{font-family:ui-monospace,monospace;font-size:13px;color:var(--accent);font-weight:600;word-break:break-all}
+
+/* 历史列表 */
+.hist{font-size:13px;color:var(--fg-2)}
+.hline{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.hline:last-child{border-bottom:none}
+.hdate{font-family:ui-monospace,monospace;font-size:12px;color:var(--fg-3);white-space:nowrap}
+.hsubj{flex:1;word-break:break-all}
+
+/* 追问聊天 */
+.chat{margin-top:24px;border-top:1px solid var(--line);padding-top:20px}
+.msg{margin-bottom:14px}
+.msg .who{font-size:11px;color:var(--fg-3);margin-bottom:4px}
+.msg.user .bubble{background:var(--chip);border-radius:12px;padding:10px 14px;display:inline-block;max-width:85%}
+.msg.ai .bubble{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;white-space:pre-wrap;max-width:92%}
+.askbox{display:flex;gap:8px;margin-top:14px}
+.askbox input{flex:1;font:inherit;font-size:14px;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+.askbox input:focus{outline:none;border-color:var(--accent)}
+
+.empty{color:var(--fg-3);text-align:center;padding:40px 0}
+@media (max-width:560px){ .card{padding:14px 16px} }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <button class="sidebar-toggle" id="sidebarToggle" title="折叠/展开侧边栏">‹</button>
+  <div class="logo">
+    <div class="logo-icon">AI</div>
+    <div class="logo-title">团队代码提交看板</div>
+  </div>
+  <div class="nav-group-title">看板</div>
+  <a class="nav-item" href="/"><span class="nav-icon">📋</span><span class="nav-label">提交看板</span></a>
+  <a class="nav-item" href="/heatmap"><span class="nav-icon">🔥</span><span class="nav-label">热点地图</span></a>
+  <a class="nav-item active" href="/archaeology"><span class="nav-icon">🏺</span><span class="nav-label">代码考古</span></a>
+  <a class="nav-item" href="/summary"><span class="nav-icon">📊</span><span class="nav-label">周期总结</span></a>
+</aside>
+<div class="main">
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>代码考古</h1>
+      <div class="sub">输入一个文件，看它的演进史，追问"为什么这么写"</div>
+    </div>
+    <div class="actions">
+      <a class="back" href="/">← 返回提交看板</a>
+    </div>
+  </header>
+
+  <div class="searchbox">
+    <input id="fileInput" placeholder="输入文件路径或文件名，如 ExpandableCardHostView.kt" />
+    <button class="primary" id="goBtn">考古</button>
+  </div>
+  <div class="hint">支持完整路径，也支持只输文件名（会自动匹配）。</div>
+
+  <div id="result"></div>
+</div>
+</div>
+
+<script>
+let theme = (()=>{ try{ return localStorage.getItem('ail-theme')||''; }catch(e){ return ''; } })();
+function applyTheme(){
+  if(theme === 'dark') document.documentElement.setAttribute('data-theme','dark');
+  else if(theme === 'light') document.documentElement.setAttribute('data-theme','light');
+  else document.documentElement.removeAttribute('data-theme');
+}
+applyTheme();
+
+// ===== 侧边栏折叠（记住状态） =====
+(function(){
+  const sb = document.querySelector('.sidebar');
+  const btn = document.getElementById('sidebarToggle');
+  if(!sb || !btn) return;
+  function setCollapsed(v){
+    sb.classList.toggle('collapsed', v);
+    btn.textContent = v ? '›' : '‹';
+    try{ localStorage.setItem('ail-sidebar-collapsed', v?'1':'0'); }catch(e){}
+  }
+  try{ if(localStorage.getItem('ail-sidebar-collapsed')==='1') setCollapsed(true); }catch(e){}
+  btn.addEventListener('click', ()=>{ setCollapsed(!sb.classList.contains('collapsed')); });
+})();
+
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+const resultEl = document.getElementById('result');
+const fileInput = document.getElementById('fileInput');
+const goBtn = document.getElementById('goBtn');
+
+async function doArch(){
+  const name = fileInput.value.trim();
+  if(!name) return;
+  goBtn.disabled = true; goBtn.textContent = '分析中…';
+  resultEl.innerHTML = '<div class="card"><h3>演进故事</h3><div class="story pending">AI 正在翻 git 历史、追 blame、写故事…（第一次会稍慢）</div></div>';
+  try{
+    const r = await fetch('/api/arch/' + encodeURIComponent(name));
+    const d = await r.json();
+    if(d.error){ resultEl.innerHTML = `<div class="empty">未找到文件：${esc(name)}。请确认路径或文件名。</div>`; return; }
+    renderArch(d);
+  }catch(e){
+    resultEl.innerHTML = `<div class="empty">请求失败：${esc(String(e))}</div>`;
+  }finally{
+    goBtn.disabled = false; goBtn.textContent = '考古';
+  }
+}
+
+function renderArch(d){
+  const histHtml = (d.history||[]).map(([date,subj])=>`<div class="hline"><span class="hdate">${esc(date)}</span><span class="hsubj">${esc(subj)}</span></div>`).join('');
+  resultEl.innerHTML = `
+    <div class="card">
+      <h3>演进故事</h3>
+      <div class="pathlabel">${esc(d.path)}</div>
+      <div class="story" style="margin-top:8px">${d.story ? esc(d.story) : '<span class="pending">暂无 AI 故事（网关未配置或调用失败）</span>'}</div>
+    </div>
+    <div class="card">
+      <h3>提交历史（${(d.history||[]).length} 条，新→旧）</h3>
+      <div class="hist">${histHtml || '（无）'}</div>
+    </div>
+    ${d.blame ? `<div class="card"><h3>当前行归属（git blame）</h3><div class="hist">${esc(d.blame)}</div></div>` : ''}
+    <div class="chat" id="chat">
+      <h3 style="font-size:13px;color:var(--fg-2);font-weight:700;margin:0 0 12px;text-transform:uppercase;letter-spacing:.5px">追问</h3>
+      <div id="msgs"></div>
+      <div class="askbox">
+        <input id="askInput" placeholder="例如：这个内存泄漏是哪次提交引入的？" />
+        <button id="askBtn" class="primary">问</button>
+      </div>
+    </div>`;
+  bindAsk();
+}
+
+function bindAsk(){
+  const askInput = document.getElementById('askInput');
+  const askBtn = document.getElementById('askBtn');
+  const msgs = document.getElementById('msgs');
+  function addMsg(who, text){
+    const div = document.createElement('div');
+    div.className = 'msg ' + who;
+    div.innerHTML = `<div class="who">${who==='user'?'你':'AI'}</div><div class="bubble">${esc(text)}</div>`;
+    msgs.appendChild(div);
+    div.scrollIntoView({behavior:'smooth', block:'end'});
+  }
+  async function ask(){
+    const q = askInput.value.trim();
+    if(!q) return;
+    addMsg('user', q);
+    askInput.value = '';
+    askBtn.disabled = true;
+    const pending = document.createElement('div');
+    pending.className = 'msg ai';
+    pending.innerHTML = '<div class="who">AI</div><div class="bubble" style="color:var(--fg-3)">思考中…</div>';
+    msgs.appendChild(pending);
+    try{
+      const r = await fetch('/api/arch/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question:q})});
+      const d = await r.json();
+      pending.querySelector('.bubble').textContent = d.answer || ('（出错：' + (d.error||'') + '）');
+    }catch(e){
+      pending.querySelector('.bubble').textContent = '请求失败：' + e;
+    }finally{
+      askBtn.disabled = false;
+      askInput.focus();
+    }
+  }
+  askBtn.onclick = ask;
+  askInput.onkeydown = (e)=>{ if(e.key==='Enter') ask(); };
+}
+
+goBtn.onclick = doArch;
+fileInput.onkeydown = (e)=>{ if(e.key==='Enter') doArch(); };
+</script>
+</body>
+</html>
